@@ -1,0 +1,75 @@
+---
+title: Security model
+description: The invariants the vault keeps, the attacks the tests cover, the latest test results and the limits we accept.
+---
+
+## Trust in one place
+
+The rules live in the vault contract, not in the agent or the MCP server. The agent key can only ask. The vault builds every transfer it approves, so nothing the agent or a seller sends can change who gets paid or how much.
+
+## The 12 invariants
+
+These must always hold. The fuzzing suite checks them after every random call.
+
+1. For every task, `spent + reserved <= budget`.
+2. For every day, the amount authorised stays within the daily cap in force at each authorisation.
+3. The vault's USDC, plus open payments whose transfer already happened, covers everything reserved.
+4. A `paymentId` is authorised at most once. `isValidSignature` is never valid after `validBefore` or once a payment is not `Open`.
+5. No authorised payment goes to a seller that is disallowed in its task or blocked globally.
+6. While the vault is frozen or the task is paused, nothing new is authorised.
+7. Only the owner changes rules. No agent call changes the config, task limits, sellers or agents.
+8. An approval is used at most once, and never after it expires.
+9. No authorised amount is above `maxPrice * (10_000 + tolBps) / 10_000`.
+10. A loosened value never applies before its `executeAfter`.
+11. Every digest the vault approves is either an `exact` transfer from the vault to an allowed seller, or a `ReceiveWithAuthorization` to the official collector for the `PaymentInfo` the vault built.
+12. USDC leaves the vault only through an approved authorisation or a withdrawal to `owner()`.
+
+## Attacks covered
+
+Each has its own test in `contracts/test/attacks/Attacks.t.sol`:
+
+| Attack | Test |
+|---|---|
+| A prompt-injected payee | `test_attack_promptInjectedPayee` |
+| A leaked agent key (spends only within limits) | `test_attack_leakedAgentKeySpendsOnlyWithinLimits` |
+| The agent passes a forged digest or permit | `test_attack_forgedDigestOrPermitFails` |
+| The agent refunds itself (there is no path) | `test_attack_agentSelfRefundHasNoPath` |
+| A replayed authorisation | `test_attack_replayedAuthorisation` |
+| Price inflation | `test_attack_priceInflation` |
+| The agent calls owner functions | `test_attack_agentTriesOwnerFunctions` |
+| A retry storm (the breaker fires) | `test_attack_retryStormTripsBreaker` |
+| A seller tries to pause the task (only the seller is blocked) | `test_attack_sellerForcedPauseBlocksOnlyTheSeller` |
+| A withdrawal to someone other than the owner | `test_attack_withdrawalToNonOwnerImpossible` |
+| Reentrancy through a malicious token | `test_attack_reentrancyThroughMaliciousToken` |
+| A stranger calls `authorize` (it reverts) | `test_attack_strangerCallingAuthorizeReverts` |
+| Pay on delivery: escrow redirected to another receiver | `test_attack_escrowRedirectedReceiver` |
+| Pay on delivery: a different operator | `test_attack_escrowWrongOperator` |
+| Pay on delivery: fees added to the escrow terms | `test_attack_escrowFeeInjection` |
+| Pay on delivery: a hold longer than allowed | `test_attack_escrowLongHoldRefused` |
+
+## Test results
+
+From `docs/SECURITY_RESULTS.md`, run on 2026-12-05 with Foundry 1.10.1, solc 0.8.28 and Slither 0.11.6:
+
+| Check | Result |
+|---|---|
+| `forge test` | 176 passed, 0 failed, 0 skipped, across 15 suites |
+| Attack tests | 16 of 16 passed |
+| Fork tests (Base Sepolia) | 2 passed |
+| Invariants | All 12 passed. 256 runs, depth 500, 128,000 calls, 0 reverts |
+| Line coverage | `QuvaVault.sol` 100% (363/363), `QuvaVaultFactory.sol` 100% (9/9) |
+| Slither | 0 high, 5 medium (reviewed: false positives or not exploitable), 16 low, 3 informational |
+
+CI runs the build, the tests and Slither on every push, and fails on any high-severity finding. The **Security** page in the app shows the same results with links to the verified contracts.
+
+## Limits we accept
+
+- **Testnet only.** Quva runs on Base Sepolia with test USDC.
+- **No upgrades.** The contracts cannot be upgraded. A fix means a new deployment and a new vault.
+- **Freezing does not cancel approved payments.** A payment authorised before a freeze can still be collected until its deadline, at most 10 minutes after it was authorised.
+- **Quva cannot judge content.** With `exact`, a seller is paid when it collects, whatever it sends back. A dispute flag records the problem, but it moves no money.
+- **Pay on delivery trusts the operator you choose.** The operator decides whether to capture or void. It can only pay the seller named in the escrow terms or return money to the vault. Money it does not capture comes back after the capture deadline, at most one hour later.
+- **The test facilitator keeps state in memory.** `services/facilitator` stores its pay-on-delivery authorisations in memory, so a restart forgets them. Unused escrow still comes back through `reclaim`.
+- **The keeper is a convenience.** If it stops, payments stay `Open` or `Escrowed` until someone calls `settle`, `release` or `reclaim`. Anyone can.
+- **MetaMask is for testing.** It is a plain key, not a passkey. Keep it safe.
+- **Invariant runs are partial.** The breaker, freezes and approvals that the fuzzer triggers often stop new payments for the rest of a run. The unit and attack tests cover those paths directly.

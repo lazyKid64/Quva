@@ -1,0 +1,15 @@
+{
+  "title": "Concepts",
+  "pages": [
+    "vaults-and-ownership",
+    "agents-and-agent-keys",
+    "tasks-and-budgets",
+    "sellers-and-price-guard",
+    "approvals-and-escalation",
+    "rules-and-delay",
+    "auto-pause-and-freeze",
+    "payments-over-x402",
+    "ledger-and-reason-codes",
+    "security-model"
+  ]
+}

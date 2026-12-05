@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quva rules</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6FAF9}
+a{color:#0F766E;text-decoration:none}a:hover{color:#115E59}
+h1,h2,h3{font-family:'JetBrains Mono',ui-monospace,Menlo,monospace}
+th{font-weight:600;text-align:left}
+</style>
+</helmet>
+<div style="font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; color: #0F1A17; background: #F6FAF9; position: relative; isolation: isolate; min-height: 1000px; display: flex; flex-wrap: wrap">
+<canvas ref="{{setBg}}" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: -1"></canvas>
+
+<aside style="flex: 1 1 220px; max-width: 240px; background: #FFFFFF; border-right: 1px solid #E2ECE9; padding: 24px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; color: #0F1A17; padding: 0 8px 20px">
+<svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6 L54 19 V45 L32 58 L10 45 V19 Z" fill="none" stroke="#0F766E" stroke-width="5.5" stroke-linejoin="round"></path><path d="M21 32 C27 23 33 41 39 32 L45 32" fill="none" stroke="#14B8A6" stroke-width="5.5" stroke-linecap="round"></path><circle cx="21" cy="32" r="5" fill="#0F766E"></circle></svg>
+<span style="font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-weight: 700; font-size: 19px">Quva</span>
+</a>
+<a href="LiveView.dc.html" style="padding: 11px 12px; border-radius: 10px; color: #3D4D48; font-size: 15px">Home</a>
+<a href="LiveView.dc.html" style="padding: 11px 12px; border-radius: 10px; color: #3D4D48; font-size: 15px">Live view</a>
+<a href="Ledger.dc.html" style="padding: 11px 12px; border-radius: 10px; color: #3D4D48; font-size: 15px">Ledger</a>
+<a href="NewTask.dc.html" style="padding: 11px 12px; border-radius: 10px; color: #3D4D48; font-size: 15px">New task</a>
+<a href="Rules.dc.html" style="padding: 11px 12px; border-radius: 10px; background: #E6F4F1; color: #115E59; font-weight: 600; font-size: 15px">Rules</a>
+<a href="Connect.dc.html" style="padding: 11px 12px; border-radius: 10px; color: #3D4D48; font-size: 15px">Connect agent</a>
+<a href="Security.dc.html" style="padding: 11px 12px; border-radius: 10px; color: #3D4D48; font-size: 15px">Security</a>
+</aside>
+
+<main style="flex: 999 1 640px; min-width: 0; padding: 28px 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-size: 28px">Rules</h1>
+<span style="font-size: 14px; color: #5B6B66">Your hard limits. Only your phone can change them, and loosening one waits 10 minutes.</span>
+</div>
+<button type="button" style="font: inherit; font-size: 14px; font-weight: 600; background: #0F766E; color: #FFFFFF; border: 0; padding: 11px 18px; border-radius: 10px">Save changes with passkey</button>
+</div>
+
+<div style="background: #FEF3C7; border: 1px solid #FCD34D; border-radius: 14px; padding: 14px 18px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#92400E" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+<div style="flex: 1 1 360px; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 14px; font-weight: 600; color: #633806">Pending change: daily cap $10.00 → $20.00</span>
+<span style="font-size: 13px; color: #92400E">Loosening a limit waits 10 minutes. Applies at 18:24 · 9:12 left. You'll get a phone alert before it applies.</span>
+</div>
+<button type="button" style="font: inherit; font-size: 13px; font-weight: 600; background: #FFFFFF; color: #92400E; border: 1px solid #FCD34D; padding: 9px 14px; border-radius: 10px">Cancel change</button>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); gap: 20px; align-items: start">
+
+<section style="background: #FFFFFF; border: 1px solid #E2ECE9; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 17px">Hard limits</h2>
+<sc-for list="{{limits}}" as="l" hint-placeholder-count="3">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-top: 12px; border-top: 1px solid #EEF4F2">
+<div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; font-weight: 600">{{l.name}}</span><span style="font-size: 12px; color: #5B6B66">{{l.note}}</span></div>
+<div style="display: flex; align-items: center; gap: 10px"><span style="font-size: 15px; font-weight: 700">{{l.value}}</span><button type="button" style="font: inherit; font-size: 12px; font-weight: 600; background: #FFFFFF; color: #0F766E; border: 1px solid #CFDDD9; padding: 6px 10px; border-radius: 8px">Edit</button></div>
+</div>
+</sc-for>
+<span style="font-size: 12px; color: #065F46; background: #D1FAE5; border-radius: 8px; padding: 8px 10px">Tightening applies instantly. Loosening waits 10 minutes.</span>
+</section>
+
+<section style="background: #FFFFFF; border: 1px solid #E2ECE9; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 17px">Price guard</h2><span style="font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 6px; background: #D1FAE5; color: #065F46">On</span></div>
+<span style="font-size: 13px; color: #3D4D48">A cap is not a price. Payments above a seller's expected price are blocked, even under your limits.</span>
+<div style="overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse; font-size: 13px; min-width: 380px">
+<thead><tr style="color: #5B6B66; font-size: 12px"><th style="padding: 8px 0">Seller</th><th style="padding: 8px 0">Expected</th><th style="padding: 8px 0">Tolerance</th><th style="padding: 8px 0">Last paid</th></tr></thead>
+<tbody>
+<sc-for list="{{prices}}" as="p" hint-placeholder-count="3">
+<tr style="border-top: 1px solid #EEF4F2"><td style="padding: 10px 0; font-weight: 600">{{p.seller}}</td><td style="padding: 10px 0">{{p.expected}}</td><td style="padding: 10px 0">{{p.tol}}</td><td style="padding: 10px 0; color: {{p.lastColor}}">{{p.last}}</td></tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<span style="font-size: 12px; color: #991B1B">Blocked today: SkyFare asked $7.00 for a $0.80 call → PRICE_ABOVE_QUOTE</span>
+</section>
+
+<section style="background: #FFFFFF; border: 1px solid #E2ECE9; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 17px">Auto-pause</h2><span style="font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 6px; background: #D1FAE5; color: #065F46">Armed</span></div>
+<div style="font-size: 15px; line-height: 2; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px">
+<span>Pause a task after</span>
+<label for="fz1" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Blocked attempts</label><input id="fz1" value="3" style="font: inherit; font-weight: 700; color: #0F766E; width: 44px; text-align: center; border: 0; border-bottom: 2px solid #0F766E; background: #E6F4F1; border-radius: 6px 6px 0 0">
+<span>blocked attempts in</span>
+<label for="fz2" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Minutes</label><input id="fz2" value="5" style="font: inherit; font-weight: 700; color: #0F766E; width: 44px; text-align: center; border: 0; border-bottom: 2px solid #0F766E; background: #E6F4F1; border-radius: 6px 6px 0 0">
+<span>minutes.</span>
+</div>
+<div style="display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding-top: 10px; border-top: 1px solid #EEF4F2"><span style="color: #5B6B66">Last 5 minutes</span><span style="font-weight: 600">2 of 3 blocked</span></div>
+<div style="height: 8px; background: #FEE2E2; border-radius: 99px; overflow: hidden"><div style="width: 66%; height: 100%; background: #DC2626; border-radius: 99px"></div></div>
+<span style="font-size: 12px; color: #5B6B66">One seller causing all 3 blocks is blocked for that task instead. Blocks across 2+ tasks pause the whole vault. Yesterday 21:40: Market brief paused · resumed with a new agent key at 21:44</span>
+</section>
+
+<section style="background: #0F1A17; color: #E6F4F1; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: #5EEAD4; font-weight: 600">Who can change rules</span>
+<span style="font-size: 15px; font-weight: 600">Only your phone, with a fingerprint</span>
+<div style="display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding-top: 10px; border-top: 1px solid #2A3A35"><span>Pixel 8 · passkey</span><span style="color: #B8C9C4">added 28 Nov</span></div>
+<span style="font-size: 13px; color: #FCA5A5">No email or SMS codes, by design</span>
+<span style="font-size: 12px; line-height: 1.6; color: #B8C9C4">Why: in a 2026 study, 9 of 10 AI models raised their own spending cap when they could read the email approval code. Your agent never sees your phone.</span>
+</section>
+
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  componentWillUnmount() { if (this.bgStop) this.bgStop(); }
+  bgFn() {
+    if (!this.bgRef) this.bgRef = (el) => { if (this.bgStop) { this.bgStop(); this.bgStop = null; } if (el) this.bgStop = this.ribbon(el); };
+    return this.bgRef;
+  }
+  ribbon(canvas) {
+    const root = canvas.parentElement, ctx = canvas.getContext('2d');
+    if (!root || !ctx) return () => {};
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let w = 0, h = 0, dpr = 1, raf = 0, alive = true, visible = true;
+    let px = -1e5, py = -1e5, mx = -1e5, my = -1e5, shock = { x: 0, y: 0, t: -1 };
+    const ribbons = [
+      { y: 0.30, amp: 0.10, f: 1.1, s: 0.00022, ph: 0.0, rgb: '74,222,128', n: 22, spread: 54 },
+      { y: 0.52, amp: 0.14, f: 0.8, s: 0.00016, ph: 2.1, rgb: '134,239,172', n: 18, spread: 70 },
+      { y: 0.74, amp: 0.09, f: 1.4, s: 0.00026, ph: 4.2, rgb: '52,211,153', n: 20, spread: 44 }
+    ];
+    const wave = (u, t, r) => Math.sin(u * r.f * 6.28 + t * r.s * 1000 / 60 + r.ph) * 0.6
+      + Math.sin(u * r.f * 14.4 - t * r.s * 1.7 * 1000 / 60 + r.ph * 2) * 0.25
+      + Math.sin(u * r.f * 3.1 + t * r.s * 0.6 * 1000 / 60 + r.ph * 0.5) * 0.4;
+    const layout = () => {
+      w = Math.max(1, root.offsetWidth); h = Math.max(1, root.offsetHeight);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    };
+    const draw = (now) => {
+      const t = now / 1000 * 60;
+      mx += (px - mx) * 0.12; my += (py - my) * 0.12;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#F6FAF9'; ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'multiply'; ctx.lineWidth = 1.2;
+      const age = shock.t < 0 ? 1e9 : now - shock.t, ringR = age * 0.7, sFade = Math.max(0, 1 - age / 1400);
+      for (const r of ribbons) {
+        for (let k = 0; k < r.n; k++) {
+          const q = k / (r.n - 1) - 0.5;
+          const a = 0.12 + 0.5 * (1 - Math.abs(q) * 2);
+          ctx.strokeStyle = 'rgba(' + r.rgb + ',' + a.toFixed(3) + ')';
+          ctx.beginPath();
+          for (let x = 0; x <= w + 8; x += 8) {
+            const u = x / w;
+            const c = h * (r.y + r.amp * wave(u, t, r));
+            const width = r.spread * (0.55 + 0.45 * Math.sin(u * 4 + t * 0.006 + r.ph));
+            let y = c + q * width * 2 + Math.sin(u * 9 + k * 0.35 + t * 0.01) * 6 * (1 - Math.abs(q));
+            const dx = x - mx, dy = y - my, d = Math.hypot(dx, dy) + 0.001;
+            if (d < 160) { const f = (1 - d / 160); y += (dy / d) * f * f * 46; }
+            if (sFade > 0) {
+              const sd = Math.hypot(x - shock.x, y - shock.y), band = 1 - Math.abs(sd - ringR) / 70;
+              if (band > 0) y += band * 34 * sFade * ((y - shock.y) >= 0 ? 1 : -1);
+            }
+            if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    };
+    const loop = (now) => { raf = 0; if (!alive || !visible) return; draw(now); if (!reduced) raf = requestAnimationFrame(loop); };
+    const wake = () => { if (!raf && alive && visible) raf = requestAnimationFrame(loop); };
+    const local = (e) => { const b = root.getBoundingClientRect(), s = root.offsetWidth ? b.width / root.offsetWidth : 1; return [(e.clientX - b.left) / s, (e.clientY - b.top) / s]; };
+    const onMove = (e) => { const p = local(e); px = p[0]; py = p[1]; if (mx < -1e4) { mx = px; my = py; } };
+    const onLeave = () => { px = -1e5; py = -1e5; mx = -1e5; my = -1e5; };
+    const onDown = (e) => { if (e.target && e.target.closest && e.target.closest('a,button')) return; const p = local(e); shock = { x: p[0], y: p[1], t: performance.now() }; };
+    layout(); draw(performance.now()); wake();
+    root.addEventListener('pointermove', onMove); root.addEventListener('pointerleave', onLeave); root.addEventListener('pointerdown', onDown);
+    const ro = new ResizeObserver(() => { layout(); if (reduced) draw(performance.now()); }); ro.observe(root);
+    const io = new IntersectionObserver((en) => { visible = en[0] ? en[0].isIntersecting : true; if (visible) wake(); }); io.observe(root);
+    return () => { alive = false; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); root.removeEventListener('pointermove', onMove); root.removeEventListener('pointerleave', onLeave); root.removeEventListener('pointerdown', onDown); };
+  }
+  renderVals() {
+    const limits = [
+      { name: 'Daily cap', note: 'Across all tasks, per 24 hours', value: '$10.00' },
+      { name: 'Default approval threshold', note: 'Tasks can set it lower, never higher', value: '$2.00' },
+      { name: 'Speed limit', note: 'Payments per minute, per task; more asks you', value: '10 / min' },
+      { name: 'Blocklist', note: 'Never pay these, in any task', value: '2 sellers' }
+    ];
+    const prices = [
+      ['SkyFare', '$0.80', '+10%', '$0.70', '#0F1A17'],
+      ['StayData', '$2.50', '+10%', '$2.50', '#0F1A17'],
+      ['ClimaAPI', '$0.10', '+10%', '$0.05', '#0F1A17']
+    ].map(([seller, expected, tol, last, lastColor]) => ({ seller, expected, tol, last, lastColor }));
+    return { setBg: this.bgFn(), limits, prices };
+  }
+}
+</script>
+</body>
+</html>

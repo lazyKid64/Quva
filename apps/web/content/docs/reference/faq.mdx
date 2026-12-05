@@ -1,0 +1,44 @@
+---
+title: FAQ
+description: Answers to common questions from new Quva users, taken from the code.
+---
+
+## What happens if my agent key leaks?
+
+The thief can do only what the agent can: ask for payments within the agent's tasks. That means at most each task's remaining budget, within your daily cap, at your expected prices, and only to your listed sellers. Payments that need approval still wait for you. Rotate the key on the **Rules** page. See [Rotate or revoke an agent key](/docs/guides/rotate-or-revoke-agent-key).
+
+## Why did my first payment to a seller wait for approval?
+
+The vault asks you the first time it pays any seller, in any task. After you approve one payment to that seller, later payments to it skip this reason. See [Approvals and escalation](/docs/concepts/approvals-and-escalation).
+
+## I approved a payment. Why didn't it go through?
+
+Approving does not pay. The agent has to ask again, with the same URL and method, within 5 minutes of the request. With the MCP server, that means calling `quva_fetch` again.
+
+## Why was a payment blocked?
+
+The ledger shows the reason. The first failing check decides it: frozen or paused, task inactive, seller not allowed, price above the expected price, over budget, over the daily cap, or for pay on delivery, the wrong operator. See [Reason codes](/docs/reference/reason-codes).
+
+## Why can't I raise a limit straight away?
+
+Loosening a rule waits 10 minutes, so you can cancel it if you did not make it. Lowering a limit is instant. See [Rules and the 10-minute delay](/docs/concepts/rules-and-delay).
+
+## Can I change a task after I create it?
+
+Only to make it stricter: lower its budget, approval amount, speed limit or a seller's price, remove a seller, pause it or close it. To loosen a task, create a new one.
+
+## Why can't I withdraw my whole balance?
+
+Money reserved for open payments cannot be withdrawn. It is waiting for a seller to collect it. If the seller does not collect it before its deadline, at most 10 minutes later, it becomes free again. See [Withdraw funds](/docs/guides/withdraw-funds).
+
+## Does my agent need ETH or USDC?
+
+The agent key needs a little Base Sepolia ETH, because it sends the `authorize` transaction. It never holds USDC. The USDC stays in the vault.
+
+## Does Quva work with agents other than Claude Desktop and Cursor?
+
+Yes. Any program that can talk to an MCP server over stdio can use `quva-mcp`. See [Build a custom agent](/docs/guides/custom-agent).
+
+## Is this real money?
+
+No. Quva runs on Base Sepolia with Circle's test USDC.

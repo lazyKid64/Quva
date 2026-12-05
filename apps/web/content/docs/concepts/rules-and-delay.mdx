@@ -1,0 +1,52 @@
+---
+title: Rules and the 10-minute delay
+description: Which rule changes apply at once, which wait 10 minutes, and how to cancel or execute a pending change.
+---
+
+## The rule
+
+Tightening is instant. Loosening waits `DELAY` = 600 seconds (10 minutes). Only the owner can propose or make either change.
+
+The delay gives you time to notice and cancel a change you did not make, for example if someone gets hold of your wallet session.
+
+## Instant changes
+
+These take effect in the same transaction. Each reverts with `LoosensRule` if it would loosen a rule or change nothing.
+
+| Function | Effect |
+|---|---|
+| `setDailyCapLower(value)` | Lowers the daily cap. |
+| `setDefaultThresholdLower(value)` | Lowers the default approval amount. |
+| `setDefaultMaxPerMinuteLower(value)` | Lowers the default speed limit. |
+| `blockSeller(seller)` | Blocks a seller in every task. |
+| `freeze()` | Stops all payments. |
+| `pauseTask`, `closeTask`, `lowerTask`, `removeTaskSeller`, `lowerTaskSellerPrice` | Tighten one task. |
+
+Each of the first three emits `RuleTightened(key, value)`.
+
+Some owner actions are instant without being tightenings: `approve`, `reject`, `unfreeze`, `unpauseTask`, `reallowTaskSeller`, `rotateAgent`, `confirmDispute`, `setCaptureOperator` and `createTask`.
+
+## Delayed changes
+
+`proposeChange(key, value)` records a change and emits `ChangeProposed(changeId, key, value, executeAfter)`, with `executeAfter` 10 minutes away.
+
+| `ChangeKey` | Value | Effect when executed |
+|---|---|---|
+| `DAILY_CAP` | New cap | Sets the daily cap. |
+| `DEFAULT_THRESHOLD` | New amount | Sets the default approval amount. |
+| `DEFAULT_MAX_PER_MINUTE` | New limit | Sets the default speed limit. |
+| `UNBLOCK_SELLER` | Seller address | Removes the seller from the global blocklist. |
+| `ADD_AGENT` | Agent address | Adds a new agent. |
+
+For `UNBLOCK_SELLER` and `ADD_AGENT`, a value that is zero or not an address reverts with `InvalidAddress`.
+
+## Cancel and execute
+
+- `cancelChange(changeId)`: owner only, instant, while the change is pending.
+- `executeChange(changeId)`: anyone, once `executeAfter` has passed. Before that it reverts with `ChangeNotDue`.
+
+The keeper service executes due changes every 30 seconds. In the app, the **Rules** page shows each pending change with a countdown, a cancel button, and **Execute** once it is due.
+
+## In the app
+
+On the **Rules** page, each hard limit has one input. Entering a lower value calls the instant function. Entering a higher value proposes a delayed change.

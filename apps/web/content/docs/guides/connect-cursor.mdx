@@ -1,0 +1,48 @@
+---
+title: Connect Cursor
+description: How to give Cursor a Quva wallet through the quva-mcp server.
+---
+
+## Before you start
+
+You need the same things as for [Claude Desktop](/docs/guides/connect-claude-desktop#before-you-start): a vault with a task, the agent's private key, a Base Sepolia RPC URL, and a copy of the Quva repository.
+
+## 1. Build the server
+
+From the repository root:
+
+```sh
+pnpm install
+pnpm --filter shared build
+pnpm --filter mcp build
+```
+
+## 2. Copy the config
+
+In the app, open **Connect agent**, choose **Cursor** and pick the task. Paste the config into `.cursor/mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "quva": {
+      "command": "npx",
+      "args": ["quva-mcp"],
+      "env": {
+        "QUVA_VAULT": "0x...",
+        "QUVA_TASK": "1",
+        "QUVA_AGENT_KEY": "0x...",
+        "QUVA_RPC": "https://...",
+        "QUVA_INDEXER_URL": "http://localhost:42069"
+      }
+    }
+  }
+}
+```
+
+`npx quva-mcp` works when Cursor runs inside the Quva repository after the build above, because the workspace links the `quva-mcp` bin. Elsewhere, use `node` with the absolute path to `packages/mcp/dist/index.js`, as in the Claude Desktop config.
+
+## 3. Fill in the values
+
+The variables are the same as for Claude Desktop. See the [table](/docs/guides/connect-claude-desktop#3-fill-in-the-values), or [Environment variables](/docs/reference/environment-variables).
+
+Never commit `.cursor/mcp.json` with a real agent key in it.

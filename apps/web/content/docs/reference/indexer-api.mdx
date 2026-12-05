@@ -1,0 +1,125 @@
+---
+title: Indexer API
+description: The read endpoints the Quva indexer serves, and the rows they return.
+---
+
+## Overview
+
+The indexer (`services/indexer`) is a Ponder app. It finds vaults through the factory's `VaultCreated` event and stores every vault event. It never changes state from anywhere but events. Locally it listens on `http://localhost:42069`.
+
+- All endpoints are `GET`.
+- JSON responses send big integers (amounts, ids, timestamps) as strings, and allow any origin (`access-control-allow-origin: *`).
+- Addresses in parameters must be `0x` addresses. They are matched in lowercase.
+- A missing or malformed address answers `400` with a plain-text message, for example `vault must be an address`.
+- Amounts are USDC units (6 decimals). Times are Unix seconds.
+
+## Endpoints
+
+| Endpoint | Parameters | Returns |
+|---|---|---|
+| `/vaults` | `owner` (required) | The vaults this owner created. |
+| `/vaults/:vault` | | One vault row, or `404` `not found`. |
+| `/tasks` | `vault` (required) | The vault's tasks, newest first, each with a `sellers` array. |
+| `/ledger` | `vault` (required), `task`, `outcome`, `limit` | Ledger rows, newest first. |
+| `/ledger/stream` | `vault` (required) | Server-sent events: new ledger rows as they arrive. |
+| `/approvals/pending` | `vault` (required) | Pending approval requests that have not expired, newest first. |
+| `/approvals/:requestId` | | One approval row, or `404` `not found`. |
+| `/changes/pending` | `vault`, `due` | Pending delayed changes. All vaults when `vault` is left out. |
+| `/payments/open` | | Every `Open` payment, across vaults. Used by the keeper. |
+| `/payments/escrowed` | | Every `Escrowed` payment whose capture deadline has passed, across vaults. Used by the keeper. |
+| `/sql/*` | | Ponder's live-query endpoint for `@ponder/client`. |
+
+### `/ledger`
+
+| Parameter | Meaning |
+|---|---|
+| `vault` | The vault address. |
+| `task` | Optional. A task id. |
+| `outcome` | Optional. `Authorized`, `NeedsApproval` or `Blocked`. |
+| `limit` | Optional. Rows to return. Default `100`, at most `500`. |
+
+### `/ledger/stream`
+
+Sends an event named `ledger` for each new row of the vault, with the row as JSON in `data`. It checks for new rows every 2 seconds. It starts from the moment you connect.
+
+### `/changes/pending`
+
+With `due=1`, only changes whose `executeAfter` has passed are returned.
+
+## Rows
+
+### Vault
+
+| Field | Meaning |
+|---|---|
+| `id` | The vault address. |
+| `owner` | The owner address. |
+| `createdAt` | When the vault was created. |
+| `frozen` | Whether the vault is frozen. |
+| `dailyCap`, `defaultApprovalThreshold`, `defaultMaxPerMinute` | The global limits. |
+| `blockedSellers` | Addresses on the global blocklist. |
+| `agents` | Agent id to key. |
+| `captureOperators` | Pay on delivery: seller (lowercase) to operator. |
+| `deposited`, `withdrawn` | Totals. |
+
+### Task
+
+| Field | Meaning |
+|---|---|
+| `id` | `vault:taskId`. |
+| `vault`, `taskId`, `name`, `agentId` | Identity. |
+| `budget`, `spent` | Amounts. |
+| `expiry`, `approvalThreshold`, `maxPerMinute` | Limits. |
+| `paused`, `autoPaused`, `closed` | State. |
+| `createdAt` | When it was created. |
+| `sellers` | From `/tasks` only: the task's seller rows. |
+
+### Task seller
+
+| Field | Meaning |
+|---|---|
+| `id` | `vault:taskId:seller`. |
+| `vault`, `taskId`, `seller` | Identity. |
+| `origin`, `originHash` | The seller's URL origin and its hash. |
+| `maxPrice`, `tolBps` | The price guard. |
+| `allowed`, `autoBlocked` | State. A seller that is not allowed and not auto-blocked was removed. |
+
+### Ledger row (payment)
+
+One row per `authorize` call, whatever the outcome.
+
+| Field | Meaning |
+|---|---|
+| `id` | The `paymentId` when authorised, otherwise the log id. |
+| `vault`, `taskId`, `seller`, `origin` | Who and where. |
+| `outcome` | `Authorized`, `NeedsApproval` or `Blocked`. |
+| `code`, `codeName`, `reason` | The block code, its name and its plain-English text. |
+| `escalation` | For `NeedsApproval`: the reasons, in plain English. |
+| `paymentId`, `requestId` | Set for `Authorized` and `NeedsApproval`. |
+| `amount`, `resourceHash`, `validBefore` | The payment. |
+| `status` | `Open`, `Settled`, `Released`, `Escrowed` or `Returned`. |
+| `operator`, `captureDeadline`, `returned` | Pay on delivery only. |
+| `disputed` | Whether the agent flagged it. |
+| `txHash`, `timestamp` | The `authorize` transaction. |
+
+### Approval
+
+| Field | Meaning |
+|---|---|
+| `id` | The `requestId`. |
+| `vault`, `taskId`, `seller`, `origin` | Who and where. |
+| `amount`, `resourceHash` | What it is for. |
+| `reasons` | The escalation reasons, in plain English. |
+| `expiresAt` | When it expires. |
+| `status` | `Pending`, `Granted`, `Used` or `Rejected`. |
+| `txHash`, `timestamp` | The request transaction. |
+
+### Change
+
+| Field | Meaning |
+|---|---|
+| `id`, `vault`, `changeId` | Identity. |
+| `key`, `value` | The `ChangeKey` and its value. |
+| `executeAfter` | When it can be executed. |
+| `status` | `Pending`, `Done` or `Cancelled`. |
+| `txHash`, `timestamp` | The proposal transaction. |

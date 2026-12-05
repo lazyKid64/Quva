@@ -1,0 +1,46 @@
+---
+title: Environment variables
+description: Every key in .env.example, what it holds and what reads it.
+---
+
+## The `.env` file
+
+Copy `.env.example` to `.env` at the repository root and fill it in. Every service loads it. `.env` is git-ignored. Never commit it, and never put real keys in documentation, issues or chat.
+
+## Keys
+
+| Key | Holds | Read by |
+|---|---|---|
+| `BASE_SEPOLIA_RPC` | A Base Sepolia RPC URL. | Foundry (`foundry.toml`, fork tests), indexer (unless `INDEXER_RPC` is set), keeper, facilitator, e2e script |
+| `USDC_ADDRESS` | Circle USDC on Base Sepolia. The address is in the `.env.example` comment. | `contracts/script/Deploy.s.sol`, fork tests |
+| `DEPLOYER_PRIVATE_KEY` | The key that deploys the contracts. Only needed to redeploy. | `contracts/script/Deploy.s.sol` |
+| `BASESCAN_API_KEY` | A Basescan API key, to verify contracts. | `foundry.toml` |
+| `FACILITATOR_URL` | The x402 facilitator for `exact`. The URL is in the `.env.example` comment. | Test sellers (`apps/sellers/lib/paid.ts`) |
+| `AUTH_CAPTURE_ESCROW` | The commerce-payments `AuthCaptureEscrow` address. It is in the `.env.example` comment. | `contracts/script/Deploy.s.sol`, fork tests |
+| `ERC3009_COLLECTOR` | The commerce-payments `ERC3009PaymentCollector` address. It is in the `.env.example` comment. | `contracts/script/Deploy.s.sol`, fork tests |
+| `FACILITATOR_KEY` | The pay-on-delivery facilitator's key, a 32-byte `0x` value. It is the escrow operator and needs Base Sepolia ETH. | `services/facilitator` |
+| `AUTH_CAPTURE_FACILITATOR_URL` | The pay-on-delivery facilitator's URL. Defaults to `http://localhost:4022`. | Test sellers (`apps/sellers/lib/paid.ts`) |
+| `SELLER_CLIMA_PAYTO` | ClimaAPI's payout address. | Test sellers, e2e script |
+| `SELLER_STAY_PAYTO` | StayData's payout address. | Test sellers, e2e script |
+| `SELLER_SKY_PAYTO` | SkyFare's payout address. | Test sellers, e2e script |
+| `KEEPER_KEY` | The keeper's key, a 32-byte `0x` value. It pays gas and never holds USDC. | `services/keeper` |
+| `QUVA_VAULT` | The vault address the agent uses. | `quva-mcp`, e2e script |
+| `QUVA_TASK` | The task id the agent works on. | `quva-mcp`, e2e script |
+| `QUVA_AGENT_KEY` | The agent's private key, a 32-byte `0x` value. | `quva-mcp`, e2e script |
+| `QUVA_RPC` | The RPC URL the agent uses. | `quva-mcp`, e2e script |
+| `QUVA_INDEXER_URL` | The indexer URL. Optional for `quva-mcp`. | `quva-mcp` (`quva_history` and the seller list), keeper, e2e script |
+| `INDEXER_RPC` | Optional. An RPC with a larger `eth_getLogs` range, for the indexer. | `services/indexer/ponder.config.ts` |
+| `NEXT_PUBLIC_FACTORY_ADDRESS` | The factory address. Falls back to the one in `packages/shared/deployments`. | Owner app (`apps/web/lib/chain.ts`) |
+| `NEXT_PUBLIC_USDC_ADDRESS` | The USDC address. Falls back to the one in `packages/shared/deployments`. | Owner app |
+| `NEXT_PUBLIC_INDEXER_URL` | The indexer URL. Defaults to `http://localhost:42069`. | Owner app, keeper (when `QUVA_INDEXER_URL` is empty), e2e script |
+| `NEXT_PUBLIC_PAYMASTER_URL` | Optional. A paymaster URL to sponsor the owner's transactions. | Owner app (`apps/web/lib/chain.ts`, `apps/web/lib/tx.ts`) |
+
+## Other settings
+
+`services/facilitator` also reads `FACILITATOR_PORT`, which is not in `.env.example`. It defaults to `4022`.
+
+## The MCP server
+
+`quva-mcp` reads only the `QUVA_*` variables, from its own environment. When you run it from Claude Desktop, Cursor or your own program, set them in that program's config. See [Connect Claude Desktop](/docs/guides/connect-claude-desktop#3-fill-in-the-values).
+
+It requires `QUVA_VAULT`, `QUVA_TASK`, `QUVA_AGENT_KEY` and `QUVA_RPC`, and exits with a message on stderr if one is missing or malformed.

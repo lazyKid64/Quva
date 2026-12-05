@@ -1,0 +1,10 @@
+{
+  "budget": "5.00",
+  "approvalThreshold": "0.50",
+  "maxPerMinute": 5,
+  "sellers": [
+    { "origin": "http://localhost:4021", "payTo": "0xSELLER_CLIMA_PAYTO", "maxPrice": "0.20", "tolBps": 500 },
+    { "origin": "http://localhost:4021", "payTo": "0xSELLER_SKY_PAYTO", "maxPrice": "1.00", "tolBps": 500 },
+    { "origin": "http://localhost:4021", "payTo": "0xSELLER_STAY_PAYTO", "maxPrice": "3.00", "tolBps": 0 }
+  ]
+}

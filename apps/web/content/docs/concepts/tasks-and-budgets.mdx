@@ -1,0 +1,49 @@
+---
+title: Tasks and budgets
+description: What a task is, how its budget is counted, and how a task ends.
+---
+
+## What a task holds
+
+A task is one job for one agent. The owner creates it with `createTask(TaskParams)`.
+
+| Parameter | Meaning |
+|---|---|
+| `name` | Shown in the app. Emitted in `TaskCreated`, not stored onchain. |
+| `agentId` | The agent that may pay for this task. |
+| `budget` | The most the task can spend. Must be at most the daily cap. |
+| `expiry` | Unix time after which the task stops paying. Must be in the future. |
+| `approvalThreshold` | Payments above this need approval. Must be at most the default. |
+| `maxPerMinute` | Payments allowed in one minute before approval is needed. Must be at most the default. |
+| `sellers`, `originHashes`, `origins`, `maxPrices`, `tolBps` | One entry per seller. See [Sellers and the price guard](/docs/concepts/sellers-and-price-guard). |
+
+`createTask` reverts with `UnknownAgent` for an agent that does not exist, `AboveGlobalLimit` when a limit is above your global one, and `InvalidTaskParams` when the expiry has passed or the seller arrays have different lengths.
+
+## How the budget is counted
+
+Each task tracks two amounts:
+
+- **reserved**: authorised payments the seller has not collected yet.
+- **spent**: payments the seller collected.
+
+A payment is allowed only if `amount <= budget - spent - reserved`. It must also fit in the vault's unreserved balance and in today's daily cap.
+
+When a payment is authorised, its amount is reserved and added to today's total. `settle` moves it from reserved to spent. `release` gives it back to the budget and to the day.
+
+## Tightening a task
+
+Task rules can only get stricter after creation. To loosen a task, create a new one.
+
+| Function | Effect |
+|---|---|
+| `lowerTask(taskId, newBudget, newThreshold, newMaxPerMinute)` | Each value must be at most the current one, and at least one must drop. The budget cannot go below spent plus reserved. |
+| `pauseTask(taskId)` | Stops new payments. `unpauseTask` resumes it. |
+| `closeTask(taskId)` | Ends the task for good. |
+| `removeTaskSeller(taskId, seller)` | Removes a seller. It cannot come back to this task. |
+| `lowerTaskSellerPrice(taskId, seller, newMaxPrice)` | Lowers a seller's expected price. |
+
+`pauseTask`, `closeTask`, `lowerTask` and `lowerTaskSellerPrice` revert with `LoosensRule` when they would not tighten anything. `removeTaskSeller` and `lowerTaskSellerPrice` revert with `SellerNotOnTask` for a seller the task does not have. The app's **New task** page creates tasks, and the **Live view** can unpause them. The other calls are on the contract.
+
+## How a task ends
+
+A task stops paying when it is closed or when its expiry passes. Its unspent budget is never moved anywhere. It simply can no longer be spent. The USDC stays in the vault.

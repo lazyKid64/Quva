@@ -1,0 +1,46 @@
+---
+title: Ledger and reason codes
+description: What the ledger records for every payment attempt, and how to read its statuses and reasons.
+---
+
+## Every attempt is recorded
+
+The MCP server always sends `authorize` as a transaction, even when it would be blocked, so every attempt leaves an event onchain:
+
+| Outcome | Event |
+|---|---|
+| `Authorized` | `PaymentAuthorized(paymentId, taskId, seller, amount, resourceHash, validBefore)` |
+| `NeedsApproval` | `ApprovalRequested(requestId, taskId, seller, amount, resourceHash, reasonMask, expiresAt)` |
+| `Blocked` | `PaymentBlocked(taskId, seller, amount, code)` |
+
+The indexer turns these into one ledger row per attempt, with the code, the plain-English reason and the transaction hash. Later events (settle, release, escrow, approval) update the row. See the [Indexer API](/docs/reference/indexer-api).
+
+Calls that revert, such as a call from a key that is not the task's agent, leave no record.
+
+## Reason codes
+
+A blocked attempt carries one code, from the first check that failed. A payment that needs approval carries a bitmask of every reason that applies. The full list, with the exact text the app shows, is on the [Reason codes](/docs/reference/reason-codes) page.
+
+## The Ledger page
+
+The **Ledger** page lists every attempt with its time, seller, task, status and reason. You can filter by status and by task, and download the rows with **Export CSV**.
+
+| Status | Meaning |
+|---|---|
+| Paid | Settled. For pay on delivery, captured in full. |
+| Pending | Authorised, waiting for the seller to collect. |
+| In escrow | Pay on delivery: held until the seller delivers. |
+| Returned | Not collected before its deadline, or not captured by the capture deadline. The money went back to the budget. |
+| Waiting | Needs your approval. |
+| Approved | You approved it. |
+| Rejected | You rejected it. Nothing was paid. |
+| Expired | The approval was not given in time. Nothing was paid. |
+| Blocked | Refused by your rules, with the reason. |
+
+The **Live view** shows the same decisions as they happen, plus each task's budget bar (spent and reserved).
+
+## Disputes
+
+If a seller's response was wrong, the agent can call `quva_flag_dispute(paymentId, reason)`. The MCP server calls `flagDispute(paymentId, keccak256(reason))`. That records a flag and emits `DisputeFlagged`. It moves no money.
+
+The owner can then call `confirmDispute(paymentId)`, which adds one to `confirmedDisputes[seller]` and emits `DisputeConfirmed`. That is the only thing that changes the count. It also moves no money.

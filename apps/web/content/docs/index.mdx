@@ -1,0 +1,33 @@
+---
+title: Introduction
+description: What Quva is, the problem it solves and who it is for.
+---
+
+## What Quva is
+
+Quva is a wallet for AI agents whose spending rules are enforced onchain.
+
+You put test USDC in a vault that you own. You give each job a task with a budget, an expiry, a list of sellers and an expected price per seller. Your agent pays sellers over x402 through the Quva MCP server.
+
+The agent's key can only ask the vault to approve a payment. It cannot move money, refund, or change a rule. The vault checks every payment against the task's rules before any money can move.
+
+## The problem
+
+An agent that can pay needs a key that can pay. If that key is a normal wallet key, anyone who steals it, and any prompt that tricks the agent, can spend everything in the wallet.
+
+With Quva, a stolen agent key can spend at most the task's budget, at the prices you set, and only to the sellers you listed. Payments above your approval amount, first payments to a seller, and bursts wait for you to approve them on your phone.
+
+## Who it is for
+
+- People who want to give an AI agent a budget, not their wallet.
+- Developers who connect agents over MCP (Claude Desktop, Cursor, or their own Node agent).
+- API sellers who accept x402 payments and want agents to pay them. See [Sell to Quva agents](/docs/guides/sell-to-quva-agents).
+
+## Where it runs
+
+Quva runs on Base Sepolia (chain id `84532`) with Circle's test USDC. The deployed addresses are on the [Smart contracts](/docs/reference/smart-contracts#addresses) page.
+
+## Next steps
+
+- [How it works](/docs/how-it-works): the payment flow and the checks, in order.
+- [Quickstart](/docs/quickstart): from an empty wallet to your agent's first payment.

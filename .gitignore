@@ -1,0 +1,20 @@
+node_modules
+.env
+contracts/out
+contracts/cache
+.next
+dist
+.ponder
+contracts/broadcast
+*.tsbuildinfo
+next-env.d.ts
+
+# Fumadocs generated output
+.source
+# Generated at build time by apps/web/scripts/gen-reference.ts
+apps/web/content/docs/reference/mcp-tools.mdx
+apps/web/content/docs/reference/smart-contracts.mdx
+apps/web/content/docs/reference/reason-codes.mdx
+
+# Altana session, policy and ledger (local state)
+.quva

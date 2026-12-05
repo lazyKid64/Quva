@@ -1,0 +1,12 @@
+{
+  "title": "Guides",
+  "pages": [
+    "connect-claude-desktop",
+    "connect-cursor",
+    "custom-agent",
+    "rotate-or-revoke-agent-key",
+    "withdraw-funds",
+    "sell-to-quva-agents",
+    "run-locally"
+  ]
+}

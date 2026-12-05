@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="400" viewBox="0 0 1280 400" role="img" aria-label="Quva: spending limits for AI agents, enforced onchain">
+  <defs>
+    <style>
+      .chain { animation: slide 2.4s linear infinite; }
+      @keyframes slide { to { transform: translateX(-110px); } }
+      .lit { animation: bob 2.4s ease-in-out infinite; transform-origin: 1170px 228px; }
+      @keyframes bob { 50% { transform: translateY(-6px); } }
+      .halo { animation: halo 2.4s ease-in-out infinite; }
+      @keyframes halo { 50% { opacity: 0.95; } }
+      .ring { animation: ring 2.4s ease-out infinite; transform-origin: 1170px 228px; }
+      @keyframes ring { from { transform: scale(0.4); opacity: 0.8; } to { transform: scale(1.6); opacity: 0; } }
+      .tag { animation: rise 0.8s ease-out both; }
+      .t2 { animation-delay: 0.15s; } .t3 { animation-delay: 0.3s; } .t4 { animation-delay: 0.45s; }
+      @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+      @media (prefers-reduced-motion: reduce) { .chain, .lit, .halo, .ring, .tag { animation: none; } }
+    </style>
+    <radialGradient id="glow" cx="78%" cy="55%" r="55%">
+      <stop offset="0" stop-color="#14B8A6" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#14B8A6" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="hex" width="24" height="41.57" patternUnits="userSpaceOnUse">
+      <path d="M0 20.78 V6.93 L12 0 L24 6.93 V20.78 L12 27.71 Z M12 27.71 V41.57" fill="none" stroke="#5EEAD4" stroke-opacity="0.07"/>
+    </pattern>
+    <!-- The wordmark shimmer: a bright band slides across the text. -->
+    <linearGradient id="shine" x1="0" y1="0" x2="1" y2="0" gradientUnits="objectBoundingBox">
+      <stop offset="0" stop-color="#E6F4F1"/>
+      <stop offset="0.42" stop-color="#E6F4F1"/>
+      <stop offset="0.5" stop-color="#FFFFFF"/>
+      <stop offset="0.56" stop-color="#5EEAD4"/>
+      <stop offset="0.64" stop-color="#E6F4F1"/>
+      <stop offset="1" stop-color="#E6F4F1"/>
+      <animateTransform attributeName="gradientTransform" type="translate" values="-1 0; 1 0; 1 0" keyTimes="0; 0.6; 1" dur="3.2s" repeatCount="indefinite"/>
+    </linearGradient>
+    <linearGradient id="fade" x1="690" y1="0" x2="920" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="1"/>
+    </linearGradient>
+    <mask id="fadeLeft"><rect width="1280" height="400" fill="url(#fade)"/></mask>
+    <!-- One isometric block, centred on its top-front corner. -->
+    <symbol id="cube" overflow="visible">
+      <polygon points="0,-52 45.24,-26 0,0 -45.24,-26" fill="#E6F4F1" fill-opacity="0.16" stroke="#5EEAD4" stroke-opacity="0.75" stroke-width="1.4"/>
+      <polygon points="-45.24,-26 0,0 0,52 -45.24,26" fill="#5EEAD4" fill-opacity="0.08" stroke="#5EEAD4" stroke-opacity="0.75" stroke-width="1.4"/>
+      <polygon points="45.24,-26 0,0 0,52 45.24,26" fill="#14B8A6" fill-opacity="0.12" stroke="#5EEAD4" stroke-opacity="0.75" stroke-width="1.4"/>
+    </symbol>
+    <symbol id="cubeLit" overflow="visible">
+      <polygon points="0,-52 45.24,-26 0,0 -45.24,-26" fill="#5EEAD4" stroke="#CCFBF1" stroke-width="1.6"/>
+      <polygon points="-45.24,-26 0,0 0,52 -45.24,26" fill="#14B8A6" stroke="#CCFBF1" stroke-width="1.6"/>
+      <polygon points="45.24,-26 0,0 0,52 45.24,26" fill="#0F766E" stroke="#CCFBF1" stroke-width="1.6"/>
+    </symbol>
+  </defs>
+
+  <rect width="1280" height="400" rx="20" fill="#0F1A17"/>
+  <rect width="1280" height="400" rx="20" fill="url(#hex)"/>
+  <rect width="1280" height="400" rx="20" fill="url(#glow)"/>
+
+  <!-- The chain: blocks flow left out of the newest one and fade. -->
+  <g mask="url(#fadeLeft)">
+    <line x1="640" y1="228" x2="1170" y2="228" stroke="#5EEAD4" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="5 6"/>
+    <g class="chain">
+      <use href="#cube" x="1170" y="228"/>
+      <use href="#cube" x="1060" y="228"/>
+      <use href="#cube" x="950" y="228"/>
+      <use href="#cube" x="840" y="228"/>
+      <use href="#cube" x="730" y="228"/>
+      <use href="#cube" x="620" y="228"/>
+      <use href="#cube" x="510" y="228"/>
+      <use href="#cube" x="400" y="228"/>
+    </g>
+  </g>
+  <ellipse class="halo" cx="1170" cy="236" rx="78" ry="70" fill="#5EEAD4" opacity="0.35" style="filter: blur(18px)"/>
+  <circle class="ring" cx="1170" cy="228" r="70" fill="none" stroke="#5EEAD4" stroke-width="2"/>
+  <g class="lit"><use href="#cubeLit" x="1170" y="228"/></g>
+
+  <!-- Brand -->
+  <g transform="translate(72 96)">
+    <path d="M32 6 L54 19 V45 L32 58 L10 45 V19 Z" fill="none" stroke="#5EEAD4" stroke-width="5.5" stroke-linejoin="round"/>
+    <path d="M21 32 C27 23 33 41 39 32 L45 32" fill="none" stroke="#14B8A6" stroke-width="5.5" stroke-linecap="round"/>
+    <circle cx="21" cy="32" r="5" fill="#5EEAD4"/>
+  </g>
+  <text x="150" y="150" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="76" font-weight="800" letter-spacing="-2" fill="url(#shine)">Quva</text>
+  <text x="74" y="214" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif" font-size="27" font-weight="600" fill="#E6F4F1">Give your agent a budget, not your wallet.</text>
+  <text x="74" y="252" font-family="ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace" font-size="16" fill="#B8C9C4">Spending limits for AI agents, enforced onchain.</text>
+
+  <g font-family="ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace" font-size="14" fill="#5EEAD4">
+    <g class="tag"><rect x="74" y="292" width="124" height="32" rx="16" fill="#5EEAD4" fill-opacity="0.08" stroke="#5EEAD4" stroke-opacity="0.45"/><text x="136" y="313" text-anchor="middle">Base Sepolia</text></g>
+    <g class="tag t2"><rect x="210" y="292" width="64" height="32" rx="16" fill="#5EEAD4" fill-opacity="0.08" stroke="#5EEAD4" stroke-opacity="0.45"/><text x="242" y="313" text-anchor="middle">x402</text></g>
+    <g class="tag t3"><rect x="286" y="292" width="64" height="32" rx="16" fill="#5EEAD4" fill-opacity="0.08" stroke="#5EEAD4" stroke-opacity="0.45"/><text x="318" y="313" text-anchor="middle">MCP</text></g>
+    <g class="tag t4"><rect x="362" y="292" width="146" height="32" rx="16" fill="#5EEAD4" fill-opacity="0.08" stroke="#5EEAD4" stroke-opacity="0.45"/><text x="435" y="313" text-anchor="middle">USDC · ERC-1271</text></g>
+  </g>
+</svg>

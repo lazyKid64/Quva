@@ -1,0 +1,46 @@
+---
+title: How it works
+description: The payment flow from task to settlement, and the checks the vault runs, in order.
+---
+
+## The flow
+
+1. **You create a task.** It names one agent, a budget, an expiry, an approval amount, a speed limit and the sellers it may pay, each with an expected price.
+2. **The agent calls a seller.** It uses the `quva_fetch` tool. The MCP server refuses any URL whose origin is not on the task's seller list, without making a request.
+3. **The seller asks for payment.** It answers `402` with x402 v2 payment requirements.
+4. **The agent asks the vault.** The MCP server sends `authorize` from the agent key. The vault runs the checks below and returns one of three outcomes:
+   - `Blocked`, with a reason code. Nothing is reserved. The attempt is logged onchain.
+   - `NeedsApproval`, with the reasons. The owner gets an approval request that lasts 5 minutes.
+   - `Authorized`. The vault reserves the amount and approves exactly one transfer to that seller.
+5. **The seller collects.** The MCP server retries the request with the x402 payment. The seller's facilitator submits the USDC transfer. USDC asks the vault, through ERC-1271, whether the transfer is approved.
+6. **The payment is booked.** Anyone can call `settle` once the transfer is used. The amount moves from reserved to spent. If the seller never collects, anyone can call `release` after the payment's deadline, and the amount goes back to the budget.
+
+The keeper service makes the `settle` and `release` calls every 30 seconds, but anyone can make them.
+
+## The checks, in order
+
+`authorize` first checks who is calling and when the payment expires. These two checks revert, so they leave no record:
+
+- The caller must be the agent key of the task's agent. Otherwise it reverts with `NotTaskAgent`.
+- `validBefore` must be in the future and at most 10 minutes away. Otherwise it reverts with `InvalidValidBefore`.
+
+Then the vault runs these checks. The first one that fails decides the outcome.
+
+1. **Frozen.** The vault is frozen, the task is paused, or the breaker blocked this seller for the task. Blocked with `FROZEN` (1).
+2. **Task inactive.** The task is closed, expired, or does not exist. Blocked with `TASK_INACTIVE` (2).
+3. **Payee not allowed.** The seller is not allowed on the task, the URL's origin does not match the one stored for the seller, or the seller is on the global blocklist. Blocked with `PAYEE_NOT_ALLOWED` (3).
+4. **Price above quote.** The amount is above the seller's expected price plus its tolerance. Blocked with `PRICE_ABOVE_QUOTE` (4).
+5. **Over budget.** The amount is more than the task has left (budget minus spent minus reserved), or more than the vault's unreserved balance. Blocked with `OVER_BUDGET` (5).
+6. **Over daily cap.** Today's authorised total plus the amount would pass the daily cap. Blocked with `OVER_DAILY_CAP` (6).
+7. **Operator not allowed.** Pay-on-delivery payments only: the escrow operator is not the one you set for this seller. Blocked with `OPERATOR_NOT_ALLOWED` (7).
+8. **Escalation.** If you already granted a matching approval, it is used and the payment is authorised. Otherwise the payment needs your approval when any of these is true:
+   - the amount is above the task's approval amount (bit `1`);
+   - the vault has never paid this seller (bit `2`);
+   - the task already made its maximum number of payments in the current minute (bit `4`).
+9. **Authorized.** Every check passed.
+
+Each blocked attempt also feeds the breaker. See [Auto-pause, seller auto-block and freeze](/docs/concepts/auto-pause-and-freeze).
+
+## What the vault approves
+
+The agent never signs a transfer. On `Authorized`, the vault builds the EIP-3009 digest itself: from the vault, to the seller, for the exact amount, with a nonce the vault chose (the `paymentId`). Its `isValidSignature` approves that digest only while the payment is open and before its deadline. See [Payments over x402](/docs/concepts/payments-over-x402).
