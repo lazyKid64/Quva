@@ -192,6 +192,9 @@ importers:
       '@x402/evm':
         specifier: 2.33.0
         version: 2.33.0(typescript@7.0.2)
+      shared:
+        specifier: workspace:*
+        version: link:../../packages/shared
       viem:
         specifier: 2.58.8
         version: 2.58.8(typescript@7.0.2)(zod@4.6.7)
@@ -210,7 +213,7 @@ importers:
         version: 4.13.23
       ponder:
         specifier: 0.18.9
-        version: 0.18.9(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(hono@4.13.23)(jiti@2.7.0)(typescript@7.0.2)(viem@2.58.8(typescript@7.0.2)(zod@4.6.7))(zod@4.6.7)
+        version: 0.18.9(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(esbuild@0.28.2)(hono@4.13.23)(jiti@2.7.0)(typescript@7.0.2)(viem@2.58.8(typescript@7.0.2)(zod@4.6.7))(yaml@2.9.1)(zod@4.6.7)
       shared:
         specifier: workspace:*
         version: link:../../packages/shared
@@ -10118,7 +10121,7 @@ snapshots:
     dependencies:
       find-up: 3.0.0
 
-  ponder@0.18.9(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(hono@4.13.23)(jiti@2.7.0)(typescript@7.0.2)(viem@2.58.8(typescript@7.0.2)(zod@4.6.7))(zod@4.6.7):
+  ponder@0.18.9(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(esbuild@0.28.2)(hono@4.13.23)(jiti@2.7.0)(typescript@7.0.2)(viem@2.58.8(typescript@7.0.2)(zod@4.6.7))(yaml@2.9.1)(zod@4.6.7):
     dependencies:
       '@babel/code-frame': 7.29.17
       '@commander-js/extra-typings': 12.1.0(commander@12.1.0)
@@ -10150,7 +10153,7 @@ snapshots:
       superjson: 2.2.7
       terminal-size: 4.0.1
       viem: 2.58.8(typescript@7.0.2)(zod@4.6.7)
-      vite: 8.3.1(@types/node@26.6.11)(jiti@2.7.0)
+      vite: 8.3.1(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.1)
       ws: 8.21.0
     optionalDependencies:
       typescript: 7.0.2
@@ -11023,18 +11026,6 @@ snapshots:
       fsevents: 2.3.3
       jiti: 2.7.0
       yaml: 2.9.1
-
-  vite@8.3.1(@types/node@26.6.11)(jiti@2.7.0):
-    dependencies:
-      lightningcss: 1.33.0
-      picomatch: 4.0.7
-      postcss: 8.5.34
-      rolldown: 1.2.19
-      tinyglobby: 0.2.17
-    optionalDependencies:
-      '@types/node': 26.6.11
-      fsevents: 2.3.3
-      jiti: 2.7.0
 
   wagmi@3.7.12(@base-org/account@2.6.0(@types/react@19.3.3)(@x402/core@2.33.0)(@x402/evm@2.33.0(typescript@7.0.2))(@x402/extensions@2.33.0(typescript@7.0.2))(debug@4.4.3)(react@19.3.1)(typescript@7.0.2)(use-sync-external-store@1.4.0(react@19.3.1))(zod@4.6.7))(@tanstack/query-core@5.108.4)(@tanstack/react-query@5.108.4(@types/react@19.3.3)(react@19.3.1))(@types/react@19.3.3)(react@19.3.1)(typescript@7.0.2)(viem@2.58.8(typescript@7.0.2)(zod@4.6.7)):
     dependencies:

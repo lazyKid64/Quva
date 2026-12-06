@@ -1,14 +1,13 @@
-// Self-hosted x402 facilitator for the auth-capture scheme on Base Sepolia (SPEC 11, docs/AUTH_CAPTURE.md).
-// The public facilitator does not offer auth-capture, so this one does, with the scheme from @x402/evm.
-// Its key is the escrow operator (captureAuthorizer) and the delegated receiver authorizer: it calls
-// escrow.authorize when a buyer pays, then capture (or void) when the seller's handler finishes.
+// Self-hosted x402 facilitator for the exact scheme on Aevum (SPEC 9.1). QDay publishes no facilitator, and x402
+// settled on another chain does not count, so this one verifies and settles tUSD8 TransferWithAuthorization
+// payments on eip155:44005 (Aevum) or eip155:440050 (the local fork). Its key only pays gas (tQDAY).
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { createWalletClient, http, isHex, publicActions } from "viem";
-import { nonceManager, privateKeyToAccount } from "viem/accounts";
-import { baseSepolia } from "viem/chains";
+import { mnemonicToAccount, nonceManager, privateKeyToAccount } from "viem/accounts";
 import { x402Facilitator } from "@x402/core/facilitator";
 import { toFacilitatorEvmSigner } from "@x402/evm";
-import { AuthCaptureEvmScheme, InMemoryAuthCaptureDelegatedAuthStorage } from "@x402/evm/auth-capture/facilitator";
+import { ExactEvmScheme } from "@x402/evm/exact/facilitator";
+import { aevum, aevumLocal } from "shared";
 
 try {
   process.loadEnvFile("../../.env");
@@ -16,29 +15,36 @@ try {
   // Use the process environment.
 }
 
-const { BASE_SEPOLIA_RPC: rpc, FACILITATOR_KEY: key } = process.env;
+const { QUVA_CHAIN, AEVUM_RPC, FACILITATOR_KEY: key } = process.env;
 const port = Number(process.env.FACILITATOR_PORT || 4022);
-if (!rpc || !key || !isHex(key) || key.length !== 66) {
-  console.error("facilitator: set BASE_SEPOLIA_RPC and FACILITATOR_KEY (a 32-byte 0x key) in .env");
+const chain = QUVA_CHAIN === "aevum" ? aevum : QUVA_CHAIN === "local" ? aevumLocal : undefined;
+const rpc = chain === aevum ? AEVUM_RPC : aevumLocal.rpcUrls.default.http[0];
+if (!chain || !rpc || !key || !isHex(key) || key.length !== 66) {
+  console.error("facilitator: set QUVA_CHAIN (aevum or local), FACILITATOR_KEY (a 32-byte 0x key) and, for aevum, AEVUM_RPC in .env");
   process.exit(1);
 }
 
 const account = privateKeyToAccount(key, { nonceManager });
-const client = createWalletClient({ account, chain: baseSepolia, transport: http(rpc) }).extend(publicActions);
-const signer = toFacilitatorEvmSigner(Object.assign(client, { address: account.address }) as never);
+// anvil's test keys are public: they belong on the local fork only.
+const anvilKeys = Array.from({ length: 10 }, (_, i) =>
+  mnemonicToAccount("test test test test test test test test test test test junk", { addressIndex: i }).address,
+);
+if (chain === aevum && anvilKeys.includes(account.address)) {
+  console.error("facilitator: FACILITATOR_KEY is a public anvil key. Use your own key on Aevum.");
+  process.exit(1);
+}
 
-const scheme = new AuthCaptureEvmScheme(signer, {
-  authorizerSigner: {
-    address: account.address,
-    signTypedData: (args) => account.signTypedData(args as never),
-  },
-  // One service talks to this facilitator (apps/sellers), so every caller has the same identity: the
-  // capture or void of a payment is accepted from whoever authorised it.
-  resolveCallerIdentity: () => "quva-sellers",
-  delegatedAuthStorage: new InMemoryAuthCaptureDelegatedAuthStorage(),
-  onStorageError: (err, network, hash) => log(`storage error ${network} ${hash}: ${String(err)}`),
-});
-const facilitator = new x402Facilitator().register("eip155:84532", scheme);
+const client = createWalletClient({ account, chain, transport: http(rpc) }).extend(publicActions);
+// Aevum takes legacy (type 0) transactions (SPEC 1).
+const signer = toFacilitatorEvmSigner({
+  ...client,
+  address: account.address,
+  writeContract: (args: Parameters<typeof client.writeContract>[0]) => client.writeContract({ ...args, type: "legacy" } as never),
+  sendTransaction: (args: Parameters<typeof client.sendTransaction>[0]) => client.sendTransaction({ ...args, type: "legacy" } as never),
+} as never);
+
+const network = `eip155:${chain.id}` as const;
+const facilitator = new x402Facilitator().register(network, new ExactEvmScheme(signer));
 
 const log = (msg: string) => console.log(`${new Date().toISOString()} ${msg}`);
 
@@ -73,4 +79,4 @@ createServer(async (req, res) => {
     log(`${req.method} ${req.url} failed: ${err instanceof Error ? err.message : String(err)}`);
     send(res, 500, { error: "facilitator error" });
   }
-}).listen(port, () => log(`facilitator ${account.address} on http://localhost:${port}`));
+}).listen(port, () => log(`facilitator ${account.address} for ${network} on http://localhost:${port}`));
