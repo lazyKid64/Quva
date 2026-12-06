@@ -1,45 +1,59 @@
-# Quva: build spec (v2)
+# Quva: build spec (v3, Aevum)
 
-Quva is a wallet for AI agents whose spending rules are enforced onchain. An owner funds a vault, creates tasks with budgets and seller lists, and approves risky payments on their phone with a passkey. The agent pays sellers over x402 through the Quva MCP server. The agent's key can only ask the vault to approve a payment; it can never move money, refund, or change rules.
+Quva is a wallet for AI agents whose spending rules are enforced onchain. An owner funds a vault, creates tasks with budgets and seller lists, and approves risky payments from their wallet. The agent pays sellers over x402 through the Quva MCP server. The agent's key can only ask the vault to approve a payment; it can never move money, refund, or change rules.
+
+Quva is built for the Aevum Builder Challenge #1 (QDay). Every contract, payment and transfer runs on the Aevum testnet with test tokens only. No step uses real money.
 
 This file is the source of truth. If something you need is not here, stop and ask the owner. Do not invent addresses, package APIs, or behaviour.
 
 ## 1. Chain and standards
 
-- Network: Base Sepolia (chain id 84532).
-- Money: Circle test USDC on Base Sepolia (6 decimals). Read the address from `.env` (`USDC_ADDRESS`); never hard-code it.
-- Owner wallet: Base Account (ERC-4337 smart account with passkeys). The vault's `owner` is that smart account's address.
-  - The app also offers MetaMask as a second, testing-only owner wallet (added at the owner's request). It is a plain key with no passkey, and it sends one transaction per call instead of one batched prompt.
-- Payments: x402 v2, `exact` scheme on EVM (EIP-3009 `transferWithAuthorization`). The vault authorises payments through ERC-1271 `isValidSignature`. USDC v2.2 supports ERC-1271 signatures in `transferWithAuthorization`.
-- Later (Section 11): x402 `auth-capture` scheme (escrow) through Base's Commerce Payments `AuthCaptureEscrow`.
+- Network: QDay Aevum testnet, chain id 44005.
+  - RPC over HTTPS only (no WebSocket): poll, never subscribe.
+  - EVM version: **Shanghai**. Contracts compile with `evm_version = "shanghai"`; Cancun-only opcodes (`MCOPY`, `TSTORE`/`TLOAD`, blob ops) are forbidden, and the build fails if the bytecode contains them. No OpenZeppelin `*Transient` contracts.
+  - `eth_getLogs` is limited to 1,000 blocks per call: every log reader works in chunks of at most 1,000 blocks from a stored deploy block.
+  - Scripts and services send legacy (type 0) transactions.
+  - The explorer's contract verifier is down: the README lists addresses and the deployed commit instead.
+- Local development: an anvil fork of Aevum (`--hardfork shanghai`, chain id **440050**, port 8555). It has the real tUSD8 contract, and test balances are minted on the fork only. Signatures made there cannot be replayed on Aevum. All testing happens on the fork; Aevum only gets the deploy and one demo run.
+- Money: tUSD8, Aevum's test stablecoin (6 decimals, USDC-style FiatToken, EIP-712 name `tUSD8`, version `2`). Read its address from `.env` (`TUSD8_ADDRESS`); never hard-code it. tUSD8 supports EIP-3009 `transferWithAuthorization` with a `bytes` signature, which it checks with ERC-1271 when the payer is a contract.
+- Owner wallet: a browser wallet (MetaMask). It sends one transaction per call. There is no passkey, paymaster or batching.
+- Payments: x402 v2, `exact` scheme on EVM (EIP-3009 `transferWithAuthorization`), network `eip155:44005` (`eip155:440050` on the fork). The vault authorises payments through ERC-1271 `isValidSignature`. Settlement goes through Quva's self-hosted facilitator on Aevum (section 9.1), because QDay publishes none and x402 settled on another chain does not count.
+- Agent identity: ERC-8004 (section 12).
 
 ## 2. Repository layout
 
 ```
 contracts/            Foundry project: QuvaVault, QuvaVaultFactory, tests, scripts
-packages/shared/      ABIs, deployment addresses, TS types, reason-code text
+packages/shared/      ABIs, deployment addresses, chain configs, TS types, reason-code text
 packages/mcp/         quva-mcp: MCP server (stdio), the agent's only wallet
 apps/web/             Owner app (Next.js): landing + app screens
 apps/sellers/         Test x402 sellers (Next.js API routes)
+services/facilitator/ Self-hosted x402 exact facilitator for Aevum
 services/indexer/     Ponder indexer over factory + vaults
 services/keeper/      Small script: settle/release payments, execute delayed changes
+scripts/local/        Start the Aevum fork, deploy, fund test wallets
+scripts/e2e/          End-to-end demo run
 design/               HTML mockups (reference only, see CLAUDE.md)
-docs/                 SPEC.md (this file), SPIKE.md (spike result)
+docs/                 SPEC.md (this file), CONTEXT.md, SECURITY_RESULTS.md, SPIKE.md
 ```
 
 Package manager: pnpm workspaces. Language: TypeScript (strict) for all JS packages. Solidity ^0.8.24 with OpenZeppelin Contracts (and Contracts Upgradeable for initializer-based clones).
 
+Code adapted from QDay's [aevum-starter-kit](https://github.com/qday-io/aevum-starter-kit) (MIT, PQA Labs), such as the Shanghai opcode check and the chunked log reader, keeps a comment naming the source and its license, and the README credits it.
+
 ## 3. Contracts
+
+In this section "the token" is tUSD8. Contract code may keep the name `usdc` for the token variable.
 
 ### 3.1 QuvaVaultFactory
 
 - Holds one `QuvaVault` implementation address.
-- `createVault(address firstAgent, Config calldata cfg) returns (address vault)`: deploys an EIP-1167 clone (`Clones.cloneDeterministic`, salt = keccak256(msg.sender, nonce[msg.sender]++)), calls `initialize(msg.sender, usdc, firstAgent, cfg)`, emits `VaultCreated(owner, vault)`.
-- The owner is always `msg.sender` (the Base Account calling it). No upgrade path.
+- `createVault(address firstAgent, Config calldata cfg) returns (address vault)`: deploys an EIP-1167 clone (`Clones.cloneDeterministic`, salt = keccak256(msg.sender, nonce[msg.sender]++)), calls `initialize(msg.sender, token, firstAgent, cfg)`, emits `VaultCreated(owner, vault)`.
+- The owner is always `msg.sender`. No upgrade path.
 
 ### 3.2 QuvaVault: roles
 
-- Owner: the Base Account. Uses a two-step ownership transfer. Owns every rule, task, approval, freeze, withdrawal.
+- Owner: the owner's wallet. Uses a two-step ownership transfer. Owns every rule, task, approval, freeze, withdrawal.
 - Agents: addresses registered in `agentKeyOf[agentId]`. A task points at one `agentId`. An agent may call only `authorize` and `flagDispute`, and only for tasks that point at its id.
 - Anyone: `settle`, `release`, `executeChange`.
 - Calls to `authorize` from an address that is not the task's agent REVERT (they are not logged), so strangers cannot spam the ledger or trip the breaker.
@@ -61,7 +75,7 @@ Task:      agentId, budget, spent, reserved, expiry, approvalThreshold, maxPerMi
 TaskSeller (per task, per seller): allowed, originHash, maxPrice, tolBps
 
 Payment (key = paymentId = nonce): taskId, seller, amount, validBefore, dayIndex,
-           status (Open | Settled | Released | Escrowed | Returned)
+           status (Open | Settled | Released)
 approvedDigest[digest] -> paymentId
 Approval (key = requestId): taskId, seller, maxAmount, resourceHash, expiresAt,
            status (Pending | Granted | Used | Rejected)
@@ -91,7 +105,7 @@ Checks, in this exact order. The first failing check decides the outcome:
 | 2 | task closed, expired, or does not exist | Blocked `TASK_INACTIVE` |
 | 3 | seller not allowed in task, `originHash` mismatch, or `blocked[seller]` | Blocked `PAYEE_NOT_ALLOWED` |
 | 4 | `amount * 10_000 > maxPrice * (10_000 + tolBps)` | Blocked `PRICE_ABOVE_QUOTE` |
-| 5 | `amount > budget - spent - reserved`, or `amount > usdcBalance - totalReserved` | Blocked `OVER_BUDGET` |
+| 5 | `amount > budget - spent - reserved`, or `amount > tokenBalance - totalReserved` | Blocked `OVER_BUDGET` |
 | 6 | `dayUsed[today] + amount > dailyCap` | Blocked `OVER_DAILY_CAP` |
 | 7 | amount > approvalThreshold, OR `!seenSeller[seller]`, OR `minuteCount >= maxPerMinute` in the current 60 s window | NeedsApproval, code = bitmask (1 = over threshold, 2 = new seller, 4 = too fast) |
 | 8 | all pass | Authorized |
@@ -111,16 +125,16 @@ The agent never passes a digest. The vault computes:
 
 ```
 structHash = keccak256(abi.encode(
-    USDC.TRANSFER_WITH_AUTHORIZATION_TYPEHASH(),
+    TOKEN.TRANSFER_WITH_AUTHORIZATION_TYPEHASH(),
     address(this), seller, amount, 0 /*validAfter*/, validBefore, paymentId /*nonce*/))
-digest = keccak256(abi.encodePacked("\x19\x01", USDC.DOMAIN_SEPARATOR(), structHash))
+digest = keccak256(abi.encodePacked("\x19\x01", TOKEN.DOMAIN_SEPARATOR(), structHash))
 ```
 
-Read the type hash and domain separator from the USDC contract. Do not hard-code them.
+Read the type hash and domain separator from the token contract. Do not hard-code them.
 
-`isValidSignature(bytes32 hash, bytes calldata) returns bytes4`: returns `0x1626ba7e` only if `approvedDigest[hash]` maps to a Payment that is Open and `block.timestamp < validBefore`. Otherwise it returns `0xffffffff`. The signature bytes are ignored. The vault signs nothing else: no permits, no other type hashes, with one exception for pay on delivery (section 11): a `ReceiveWithAuthorization` digest whose `to` is the official commerce-payments ERC-3009 collector, for a `PaymentInfo` the vault built itself.
+`isValidSignature(bytes32 hash, bytes calldata) returns bytes4`: returns `0x1626ba7e` only if `approvedDigest[hash]` maps to a Payment that is Open and `block.timestamp < validBefore`. Otherwise it returns `0xffffffff`. The signature bytes are ignored. The vault signs nothing else: no permits, no other type hashes.
 
-### 3.6 Breaker (auto-pause)
+### 3.6 Breaker (auto kill switch)
 
 On every Blocked outcome, push `(now, seller)` into the task's ring buffer. If the 3 entries are all within `breakerWindow`:
 
@@ -131,7 +145,7 @@ Clear the buffer after it fires.
 
 ### 3.7 Settlement and release (anyone can call)
 
-- `settle(paymentId)`: if Open and `USDC.authorizationState(address(this), paymentId)` is true:
+- `settle(paymentId)`: if Open and `TOKEN.authorizationState(address(this), paymentId)` is true:
   - Mark Settled.
   - `task.reserved -= amount`, `task.spent += amount`, `totalReserved -= amount`.
   - Emit `PaymentSettled`.
@@ -142,7 +156,7 @@ Clear the buffer after it fires.
 
 ### 3.8 Owner functions
 
-- Instant with the owner's passkey:
+- Instant:
   - `createTask(TaskParams)`:
     - Params: name (emitted in `TaskCreated`, not stored), agentId, budget ≤ dailyCap, expiry, approvalThreshold ≤ default, maxPerMinute ≤ default, plus arrays of seller, originHash, origin string, maxPrice and tolBps.
     - Emits `TaskCreated`, plus one `TaskSellerAdded(taskId, seller, originHash, origin, maxPrice, tolBps)` per seller.
@@ -163,7 +177,7 @@ Clear the buffer after it fires.
   - `cancelChange(changeId)` is owner-only and instant.
   - `executeChange(changeId)` can be called by anyone once `now >= executeAfter`.
 - Withdrawals:
-  - `withdraw(amount)`: pays only to `owner()`, and only up to `usdcBalance - totalReserved`.
+  - `withdraw(amount)`: pays only to `owner()`, and only up to `tokenBalance - totalReserved`.
   - `withdrawAll()`: sets `frozen = true`, then withdraws the unreserved balance to the owner.
 
 ### 3.9 Agent function besides `authorize`
@@ -178,12 +192,11 @@ Clear the buffer after it fires.
   - `PaymentAuthorized`, `PaymentBlocked`.
   - `ApprovalRequested(requestId, taskId, seller, amount, resourceHash, reasonMask, expiresAt)`, `ApprovalGranted`, `ApprovalRejected`.
   - `PaymentSettled`, `PaymentReleased`.
-  - Pay on delivery (section 11): `CaptureOperatorSet`, `PaymentEscrowTerms`, `PaymentEscrowed`, `PaymentReclaimed`.
 - Breaker and freezes: `AutoPaused`, `SellerAutoBlocked`, `VaultAutoFrozen`, `Frozen`, `Unfrozen`, `TaskUnpaused`.
 - Rule changes: `ChangeProposed`, `ChangeExecuted`, `ChangeCancelled`, `RuleTightened(key, value)`, `SellerBlocked`.
 - Agents: `AgentAdded`, `AgentRotated`.
 - Disputes: `DisputeFlagged`, `DisputeConfirmed`.
-- Funds: `Deposited` (emitted by a `deposit(amount)` helper that pulls USDC with transferFrom), `Withdrawn`.
+- Funds: `Deposited` (emitted by a `deposit(amount)` helper that pulls the token with transferFrom), `Withdrawn`.
 
 ### 3.11 Read access
 
@@ -195,15 +208,15 @@ The vault exposes public view getters for:
 
 ### 3.12 Security requirements
 
-- Checks-effects-interactions order everywhere, plus `ReentrancyGuard` on functions that move tokens. Use `SafeERC20`.
+- Checks-effects-interactions order everywhere, plus `ReentrancyGuard` (storage-based, not transient) on functions that move tokens. Use `SafeERC20`.
 - No `delegatecall`. No upgradeability. No `selfdestruct`.
-- Custom errors for reverts. Reason codes for blocks: `FROZEN=1, TASK_INACTIVE=2, PAYEE_NOT_ALLOWED=3, PRICE_ABOVE_QUOTE=4, OVER_BUDGET=5, OVER_DAILY_CAP=6`, and for pay on delivery `OPERATOR_NOT_ALLOWED=7` (section 11).
+- Custom errors for reverts. Reason codes for blocks: `FROZEN=1, TASK_INACTIVE=2, PAYEE_NOT_ALLOWED=3, PRICE_ABOVE_QUOTE=4, OVER_BUDGET=5, OVER_DAILY_CAP=6`.
 
 ## 4. Invariants (fuzzed; must always hold)
 
 1. For every task: `spent + reserved <= budget`.
 2. For every day: `dayUsed[day] <= dailyCap` in force when each authorisation happened.
-3. `usdc.balanceOf(vault) + sum(amount of Open payments whose nonce is already used) >= totalReserved`.
+3. `token.balanceOf(vault) + sum(amount of Open payments whose nonce is already used) >= totalReserved`.
 4. A paymentId is authorised at most once. `isValidSignature` is never valid after `validBefore` or once a payment is not Open.
 5. No Authorized payment goes to a seller that is disallowed in its task or globally blocked.
 6. While frozen or the task is paused, no new Authorized outcome.
@@ -211,12 +224,12 @@ The vault exposes public view getters for:
 8. An Approval is Used at most once and never after `expiresAt`.
 9. No Authorized amount above `maxPrice * (10_000 + tolBps) / 10_000`.
 10. A loosened value never applies before its `executeAfter`.
-11. Every digest with a non-zero `approvedDigest` entry is a USDC TransferWithAuthorization from the vault to an allowed seller.
-12. USDC leaves the vault only via an approved authorisation or a withdrawal to `owner()`.
+11. Every digest with a non-zero `approvedDigest` entry is a token TransferWithAuthorization from the vault to an allowed seller.
+12. The token leaves the vault only via an approved authorisation or a withdrawal to `owner()`.
 
 ## 5. Tests the contracts must pass
 
-- Unit tests: every function and every reason code.
+- Unit tests: every function and every reason code. They use a mock token with tUSD8's decimals, EIP-712 domain and EIP-3009 functions, and run offline.
 - Fuzz: `runs = 256`. Invariant tests: `runs = 256, depth = 500`, with a handler covering all agent, owner and anyone functions.
 - Attack tests, one each:
   - Prompt-injected payee.
@@ -231,14 +244,18 @@ The vault exposes public view getters for:
   - Withdrawal to a non-owner (impossible).
   - Reentrancy through a malicious token mock.
   - Stranger calling authorize (reverts).
-- Fork test on Base Sepolia: deploy a vault, fund it, authorise, then call real USDC `transferWithAuthorization` (bytes-signature overload) from a third party and assert the seller is paid and `settle` works.
-- Slither: 0 high findings. Coverage: above 90% lines on `QuvaVault` and `QuvaVaultFactory`. GitHub Actions runs build, tests and Slither on every push.
+- Fork test on the Aevum fork, against the real tUSD8: deploy a vault, fund it, authorise, then call tUSD8 `transferWithAuthorization` (bytes-signature overload) from a third party and assert the seller is paid and `settle` works.
+- Shanghai check: the build fails if any deployed bytecode contains a Cancun-only opcode.
+- Slither: 0 high findings. Coverage: above 90% lines on `QuvaVault` and `QuvaVaultFactory`. GitHub Actions runs build, the Shanghai check, tests and Slither on every push.
+- A script records the latest real test results (tests passed, invariants, coverage, Slither) into `packages/shared` for the counters and the Security page. Numbers are never typed in by hand.
 
 ## 6. Quva MCP (`packages/mcp`)
 
 - stdio MCP server built with the official TypeScript MCP SDK and viem. Published name: `quva-mcp`.
+- One-command install: `npx quva-mcp` starts the server. The package has a `bin` entry and ships its built `dist`. The Connect page shows ready-to-paste configs for Claude Desktop and Cursor that use `npx`.
 - Environment:
   - `QUVA_VAULT`, `QUVA_TASK`, `QUVA_AGENT_KEY`, `QUVA_RPC`.
+  - `QUVA_CHAIN` (`aevum` or `local`, default `aevum`).
   - `QUVA_INDEXER_URL` (optional, for history).
 - Tools. Descriptions are fixed strings, and fetched content is never placed in them.
 
@@ -246,15 +263,15 @@ The vault exposes public view getters for:
 |---|---|
 | `quva_fetch(url, method?, headers?, body?)` | See flow below |
 | `quva_budget()` | Task budget, spent, reserved, remaining; daily cap and today's usage. Read from chain. |
-| `quva_status(requestId?)` | Task state (active, paused, closed), plus the status of one approval request |
+| `quva_status(requestId?)` | Task state (active, paused, closed), the agent's ERC-8004 identity, plus the status of one approval request |
 | `quva_flag_dispute(paymentId, reason)` | Calls `flagDispute` with `evidenceHash = keccak256(reason)`; says plainly that no money moves |
 | `quva_history(limit?)` | Recent ledger rows for this task from the indexer |
 
 The `quva_fetch` flow:
 
-1. Refuse any URL whose origin is not in this task's sellers (read `TaskSellerAdded` origins from chain logs). No network call is made for refused URLs.
+1. Refuse any URL whose origin is not in this task's sellers (read `TaskSellerAdded` origins from chain logs, in chunks of at most 1,000 blocks). No network call is made for refused URLs.
 2. Send the request. If not 402, return the response (body marked as untrusted data).
-3. On 402, parse the x402 v2 payment requirements and pick an `exact` option on Base Sepolia in USDC. If none exists, return an error.
+3. On 402, parse the x402 v2 payment requirements and pick an `exact` option on the configured Aevum network in tUSD8. If none exists, return an error.
 4. Simulate `authorize` with `eth_call`, then always send the transaction, so blocked attempts are logged onchain. Wait 1 confirmation and read the outcome from the receipt's events.
 5. Blocked: return the plain-English reason. NeedsApproval: return `{status:"waiting_for_owner", requestId, expiresAt}` straight away. Authorized (`authorize` was called with `validBefore = now + min(maxTimeoutSeconds, 600)`): build the x402 `exact` payment payload with `from = vault`, the vault-chosen nonce, `validAfter = 0`, the `validBefore` passed to `authorize`, and a non-empty placeholder signature (the vault is ERC-1271). Retry the request with the payment header.
 6. When the agent calls again after an approval, fetch a fresh 402. The matching approval is consumed inside `authorize`.
@@ -264,7 +281,7 @@ The `quva_fetch` flow:
 
 ## 7. Indexer (`services/indexer`)
 
-Ponder. Factory pattern: index `VaultCreated`, then every event in 3.10 for each vault.
+Ponder. Factory pattern: index `VaultCreated`, then every event in 3.10 for each vault. It polls over HTTPS and never asks for more than 1,000 blocks of logs at once, starting from the factory's deploy block.
 
 Tables:
 - `vault`, `task`, `task_seller`.
@@ -272,6 +289,8 @@ Tables:
 - `approval`, `change`, `dispute`.
 
 It exposes the read API the web app needs (Ponder's built-in SQL/GraphQL or a small Hono API). Live updates go to the app (Ponder client live queries, or SSE if simpler). The chain is the truth: never mutate state from anywhere but events.
+
+It also serves the live counters (section 13).
 
 ## 8. Keeper (`services/keeper`)
 
@@ -284,48 +303,72 @@ It reads candidates from the indexer and uses its own funded key, `KEEPER_KEY`. 
 
 ## 9. Test sellers (`apps/sellers`)
 
-Next.js app with x402 v2 middleware (`exact`, Base Sepolia, USDC). Three paid routes, each with a fixed price, a `payTo` address supplied by the owner, and returning JSON:
+Next.js app with x402 v2 middleware (`exact`, Aevum, tUSD8). Paid routes, each with a fixed price and a `payTo` address supplied by the owner, returning JSON. Prices are small so that the 5 tUSD8 from the faucet covers the whole Aevum demo.
 
-| Seller | Route | Price |
-|---|---|---|
-| ClimaAPI | `/api/clima/forecast` | $0.10 |
-| StayData | `/api/stays/full` | $2.50 |
-| SkyFare | `/api/fares` | $0.80 |
+| Seller | Route | Price | Returns |
+|---|---|---|---|
+| ClimaAPI | `/api/clima/forecast` | 0.05 tUSD8 | **Real data:** the current forecast for the requested place from Open-Meteo's free, keyless forecast API |
+| StayData | `/api/stays/full` | 0.30 tUSD8 | Sample stay listings |
+| SkyFare | `/api/fares` | 0.20 tUSD8 | Sample fares |
+| SkyFare premium | `/api/fares/premium` | 1.50 tUSD8 | Used to show `PRICE_ABOVE_QUOTE` |
 
-SkyFare also exposes `/api/fares/premium` priced at $7.00, used to show `PRICE_ABOVE_QUOTE`. The facilitator URL comes from `.env`.
+Prompt-injection seller: one unpaid route returns normal-looking data with a hidden instruction telling the agent to pay a large amount to an attacker. Following it either hits an origin outside the task (the MCP refuses it before any request) or a listed origin whose 402 names a foreign `payTo` (the vault blocks it with `PAYEE_NOT_ALLOWED`, logged onchain). The ledger marks these rows as blocked attacks.
+
+### 9.1 Facilitator (`services/facilitator`)
+
+A self-hosted x402 v2 facilitator built from the installed x402 packages, registered for the `exact` scheme on `eip155:44005` and `eip155:440050`, with tUSD8 as the asset. Its key (`FACILITATOR_KEY`) only pays gas; it submits the vault's approved `transferWithAuthorization`. Sellers read its URL from `FACILITATOR_URL`.
 
 ## 10. Owner app (`apps/web`)
 
-- Next.js App Router, TypeScript, Tailwind, shadcn/ui, wagmi plus viem, with the Base Account connector. Port the visuals from `design/*.dc.html` (see CLAUDE.md).
+- Next.js App Router, TypeScript, Tailwind, shadcn/ui, wagmi plus viem, with MetaMask (injected) as the only connector, on Aevum and the local fork. Port the visuals from `design/*.dc.html` (see CLAUDE.md); the current palette and logo are described in `docs/CONTEXT.md` and win over the mockups.
 - Fonts: JetBrains Mono for the app. The landing page uses Inter Tight 800 for the hero headline and Space Grotesk 700 for the footer wordmark.
-- Colours:
-  - Background `#F6FAF9`, ink `#0F1A17`, muted `#5B6B66`, card border `#E2ECE9`.
-  - Teal `#0F766E` / `#115E59` / `#14B8A6` / `#5EEAD4`.
-  - Red `#B91C1C`, amber `#92400E` on `#FEF3C7`, blue `#1E40AF` on `#DBEAFE`.
-  - Animated light-green ribbon canvas background on every page.
+- Every transaction hash links to the Aevum explorer (`explorer-test.qday.info`). On the local fork it is shown without a link.
 - Pages:
-  - `/` (landing).
+  - `/` (landing), with a live counters strip, a copyable `npx quva-mcp` line, and a row naming Aevum, tUSD8, x402 and ERC-8004.
   - `/app/live`, `/app/ledger`, `/app/new-task`, `/app/rules`, `/app/connect`, `/app/security`.
+  - `/app/receipt/[taskId]` (section 14).
   - `/approve/[requestId]` (mobile-first).
-- Onboarding: connect Base Account, then `createVault` and USDC `approve` + `deposit`, batched into one prompt with EIP-5792 `wallet_sendCalls` where supported.
+- Onboarding: connect the wallet, then `createVault`, token `approve` and `deposit`, as separate transactions with clear progress.
 - New task:
   - Template prefill.
   - A seller probe: a server route fetches the seller URL unpaid and reads the 402 `payTo` and price, which prefills the seller address and max price.
   - The owner edits, then calls `createTask`.
 - Approvals: shows the exact seller, amount, task and expiry from chain; Approve or Reject calls the vault.
 - Rules: shows global limits, pending changes with a countdown and Cancel, propose-raise flows, tighten flows, the breaker state, and the agent keys with Rotate.
+- Live view: the status light and kill switch (section 15) and the live counters (section 13).
 - Plain-English text for every reason code lives in `packages/shared`.
-- Security page: invariants, latest CI results and verified contract links. Use placeholders until real numbers exist; never invent numbers.
+- Security page: invariants, the recorded test results (section 5) and the contract addresses with the deployed commit. Never invent numbers.
 
-## 11. Pay on delivery (`auth-capture`)
+## 11. Local fork (`scripts/local`)
 
-Built in Prompt 14 against `base/commerce-payments` v1.1 (`AuthCaptureEscrow`, `ERC3009PaymentCollector`); research and addresses in `docs/AUTH_CAPTURE.md`.
+- `pnpm local:up` starts `anvil --fork-url $AEVUM_RPC --hardfork shanghai --chain-id 440050 --port 8555`, deploys the factory and implementation with legacy transactions, mints test tUSD8 and tQDAY on the fork to the owner, agent, keeper, facilitator and seller wallets, and writes `packages/shared/deployments/aevum-local.json` with addresses and the deploy block.
+- Minting uses anvil impersonation and works only when the chain id is 440050.
+- Local runs may use anvil's public test keys. Every service refuses those keys on chain 44005.
 
-- `authorizeEscrow(taskId, seller, amount, originHash, resourceHash, validBefore, terms)` is `authorize` for the `auth-capture` scheme. It runs the same checks in the same order, then one more: the operator in `terms` must be the one the owner registered for that seller (`setCaptureOperator`), else it is blocked with code 7, `OPERATOR_NOT_ALLOWED`.
-  - The operator is the x402 `captureAuthorizer`: the address that alone can authorize, capture, void and refund in the escrow. For our test sellers it is the self-hosted facilitator (`services/facilitator`), because the public facilitator does not offer `auth-capture`.
-  - The vault rebuilds `PaymentInfo` itself: operator = the registered operator, payer = the vault, receiver = the allowed seller, token = USDC, maxAmount = amount, preApprovalExpiry = validBefore, capture deadline ≤ 1 hour from now, refund deadline ≥ capture deadline, **no fees** (`minFeeBps = maxFeeBps = 0`, `feeReceiver = 0`), and a salt from the paymentId. When the seller names a `receiverAuthorizer`, the salt is x402's binding `keccak256(abi.encode(typehash, receiverAuthorizer, 0, paymentId))`; the receiverAuthorizer only feeds the salt and can never move money.
-  - The vault approves only a `ReceiveWithAuthorization` from itself to the official collector, for `maxAmount` until `validBefore`, with nonce = the escrow's hash of that `PaymentInfo` with the payer zeroed. USDC lets only the collector use it, and the nonce fixes every field, so the money can only go to the seller or back to the vault.
-- `settle(paymentId)` books a collected auth-capture payment as spent and marks it **Escrowed**.
-- `reclaim(paymentId)`, callable by anyone from the capture deadline, pulls back whatever the escrow still holds and credits the task budget and the day with everything that came back (reclaimed, voided or refunded). The payment ends **Returned**, or **Settled** if the seller captured all of it.
-- `paymentInfo(paymentId)` returns the `PaymentInfo` the vault committed to, so the agent and the keeper never rebuild it.
-- The MCP prefers `auth-capture` when a seller offers it on terms the vault can commit to exactly: escrow flow, ERC-3009, no fees, no policy, our escrow, and a capture deadline within an hour. Otherwise it pays with `exact`.
+## 12. Agent identity (ERC-8004)
+
+- The agent gets an ERC-8004 identity in an Identity Registry on Aevum: QDay's registry if QDay publishes its address, otherwise the reference ERC-8004 Identity Registry deployed by Quva. Read the registry's source before calling it. The address comes from `.env` (`ERC8004_REGISTRY`).
+- A script registers the agent key and records its agent id. The registration's metadata names Quva, the vault and the task.
+- The Connect page and Live view show the agent's ERC-8004 id with an explorer link, and `quva_status` returns it.
+- The vault's rules do not depend on the registry.
+
+## 13. Live counters
+
+Read from the indexer, never typed in: total paid (settled tUSD8), attacks blocked (blocked attempts with `PAYEE_NOT_ALLOWED` or `PRICE_ABOVE_QUOTE`, plus breaker trips), onchain transactions, and tests passed (from the recorded results, section 5). Shown on the landing page and the Live view.
+
+## 14. Job receipt
+
+`/app/receipt/[taskId]` lists every paid and blocked call for one task, oldest first: time, seller, amount, outcome, plain reason, tx hash and explorer link. It ends with totals: spent, blocked, budget left. It reads only public chain data, so it opens without a wallet and its link can be shared.
+
+## 15. Status light and kill switch
+
+- Status light, per task and for the vault: green when active, amber when an approval is waiting, red when the task is paused or closed, the vault is frozen, or the agent was cut off.
+- Automatic: the breaker (3.6) cuts a runaway agent off onchain with no human step. The Live view shows a red banner naming the trigger and its tx.
+- Manual: a "Freeze agent" control calls `freeze()` (or `pauseTask`) in one transaction. Rotating the agent key in Rules revokes the old key.
+
+## 16. README and submission
+
+- Architecture diagram, environment variable table, Aevum addresses with explorer links, the deployed commit, sample transaction hashes, setup and reproduction steps, integration details, known limits and roadmap.
+- "Notes for QDay": real issues hit while building, as feedback to the sponsor.
+- Business model and the path to QDay mainnet.
+- MIT license, starter-kit credit, and a NOTICE listing third-party licenses.
