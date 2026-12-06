@@ -94,8 +94,30 @@ app.get("/counters", async () => {
     blockedAttempts: row?.attacksBlocked ?? 0,
     breakerTrips: row?.breakerTrips ?? 0,
     txs: row?.txs ?? 0,
+    lastTx: row?.lastTx ?? null,
   });
 });
+
+// The latest settled and blocked payments across all vaults, for the landing page's live feed (SPEC 13).
+app.get("/recent", async () =>
+  json(
+    await db
+      .select({
+        id: payment.id,
+        outcome: payment.outcome,
+        codeName: payment.codeName,
+        status: payment.status,
+        origin: payment.origin,
+        amount: payment.amount,
+        txHash: payment.txHash,
+        timestamp: payment.timestamp,
+      })
+      .from(payment)
+      .where(inArray(payment.outcome, ["Authorized", "Blocked"]))
+      .orderBy(desc(payment.timestamp))
+      .limit(6),
+  ),
+);
 
 // The ERC-8004 identities registered for a vault (SPEC 12).
 app.get("/identity", async (c) => {

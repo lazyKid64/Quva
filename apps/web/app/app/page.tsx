@@ -6,8 +6,8 @@ import { isAddress, type Address } from "viem";
 import { useConnection } from "wagmi";
 import { quvaVaultAbi, quvaVaultFactoryAbi, usdcAbi } from "shared";
 import { Logo } from "@/components/Logo";
-import { Card, ConnectButton, ErrorText, PageHeader, Primary } from "@/components/ui/bits";
-import { factoryAddress, usdcAddress } from "@/lib/chain";
+import { Card, ConnectButton, ErrorText, PageHeader, Primary, TxHash } from "@/components/ui/bits";
+import { factoryAddress, tokenAddress } from "@/lib/chain";
 import { fmt, toUnits } from "@/lib/money";
 import { useTx } from "@/lib/tx";
 import { useMyVault, useVaultBalance } from "@/lib/vault";
@@ -35,7 +35,7 @@ export default function Onboarding() {
           <div className="flex flex-col gap-1.5">
             <h2 className="m-0 text-xl font-bold">Connect your wallet</h2>
             <span className="text-sm leading-relaxed text-sub">
-              Your Base Account owns the vault, and its passkey signs every rule change.
+              Your MetaMask wallet owns the vault and signs every rule change.
             </span>
           </div>
           <ConnectButton />
@@ -96,11 +96,11 @@ function CreateVault() {
         <input className={field} value={agent} onChange={(e) => setAgent(e.target.value.trim())} placeholder="0x…" />
       </label>
       <label className="flex flex-col gap-1 text-sm">
-        Daily cap ($)
+        Daily cap (tUSD8)
         <input className={field} value={cap} onChange={(e) => setCap(e.target.value)} />
       </label>
       <label className="flex flex-col gap-1 text-sm">
-        Default approval threshold ($)
+        Default approval threshold (tUSD8)
         <input className={field} value={threshold} onChange={(e) => setThreshold(e.target.value)} />
       </label>
       <label className="flex flex-col gap-1 text-sm">
@@ -129,7 +129,7 @@ function WhatIsAVault() {
     <Card>
       <h2 className="m-0 text-[17px] font-bold">What is a vault?</h2>
       <span className="text-sm leading-relaxed text-ink-2">
-        Your vault is a smart contract that holds your test USDC. Your agent never holds the money: it can only ask the vault to pay, and the vault checks your rules every time.
+        Your vault is a smart contract that holds your test tUSD8 on QDay Aevum. Your agent never holds the money: it can only ask the vault to pay, and the vault checks your rules every time.
       </span>
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
         {VAULT_USES.map(([title, detail]) => (
@@ -151,17 +151,17 @@ function WhatIsAVault() {
 
 function Deposit({ vault }: { vault: Address }) {
   const tx = useTx();
-  const [amount, setAmount] = useState("20.00");
+  const [amount, setAmount] = useState("3.00");
   const [problem, setProblem] = useState<string | null>(null);
 
   async function submit() {
     setProblem(null);
     try {
       const units = toUnits(amount);
-      if (units === 0n) throw new Error("Enter an amount above $0.");
-      // One prompt with Base Account (EIP-5792); MetaMask confirms the approve, then the deposit.
+      if (units === 0n) throw new Error("Enter an amount above 0.");
+      // Two transactions: MetaMask confirms the approve, then the deposit.
       await tx.send([
-        { address: usdcAddress, abi: usdcAbi, functionName: "approve", args: [vault, units] },
+        { address: tokenAddress, abi: usdcAbi, functionName: "approve", args: [vault, units] },
         { address: vault, abi: quvaVaultAbi, functionName: "deposit", args: [units] },
       ]);
     } catch (err) {
@@ -172,14 +172,21 @@ function Deposit({ vault }: { vault: Address }) {
   return (
     <Card className="max-w-[560px]">
       <h2 className="m-0 text-[17px] font-bold">Fund your vault</h2>
-      <span className="text-[13px] text-sub">Deposit test USDC. Your agent can only spend it through tasks you create.</span>
+      <span className="text-[13px] text-sub">Deposit test tUSD8. Your agent can only spend it through tasks you create.</span>
       <label className="flex flex-col gap-1 text-sm">
-        Amount ($)
+        Amount (tUSD8)
         <input className={field} value={amount} onChange={(e) => setAmount(e.target.value)} />
       </label>
       <Primary onClick={submit} disabled={tx.pending} className="self-start">
-        {tx.pending ? "Depositing…" : "Approve and deposit"}
+        {!tx.pending ? "Approve and deposit" : tx.hashes.length === 0 ? "Approve in MetaMask (1 of 2)…" : "Deposit in MetaMask (2 of 2)…"}
       </Primary>
+      {tx.hashes.length > 0 && (
+        <span className="flex flex-wrap gap-3 text-[13px] text-sub">
+          {tx.hashes.map((h, i) => (
+            <span key={h}>{i === 0 ? "Approve" : "Deposit"}: <TxHash hash={h} /></span>
+          ))}
+        </span>
+      )}
       <ErrorText error={problem ?? tx.error} />
     </Card>
   );

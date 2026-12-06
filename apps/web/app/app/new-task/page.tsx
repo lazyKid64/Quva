@@ -6,7 +6,7 @@ import { getAddress, isAddress, keccak256, toBytes, type Address } from "viem";
 import { quvaVaultAbi } from "shared";
 import { ErrorText, NeedVault, PageHeader, Primary } from "@/components/ui/bits";
 import { useVaultRow } from "@/lib/indexer";
-import { fmt, toUnits } from "@/lib/money";
+import { fmt, fmtNum, toUnits } from "@/lib/money";
 import { useTx } from "@/lib/tx";
 import { useVaultConfig } from "@/lib/vault";
 
@@ -53,7 +53,7 @@ function NewTask({ vault }: { vault: Address }) {
         i !== index
           ? s
           : res.ok
-            ? { origin: body.origin, payTo: getAddress(body.payTo), price: fmt(body.amount).slice(1), probing: false, note: body.description }
+            ? { origin: body.origin, payTo: getAddress(body.payTo), price: fmtNum(body.amount).replace(/,/g, ""), probing: false, note: body.description }
             : { ...s, origin: safeOrigin(url), probing: false, note: body.error ?? "Probe failed. Fill in the address and price." },
       ),
     );
@@ -110,7 +110,7 @@ function NewTask({ vault }: { vault: Address }) {
     try {
       return fmt(toUnits(f.budget || "0"));
     } catch {
-      return "$0.00";
+      return fmt(0n);
     }
   })();
 
@@ -124,8 +124,8 @@ function NewTask({ vault }: { vault: Address }) {
       <section className="flex min-w-0 flex-col gap-6 rounded-2xl border border-line bg-white p-8">
         {/* The task in one sentence, filled in as the fields below change. */}
         <p className="m-0 rounded-xl bg-teal-wash px-4 py-3 text-[15px] leading-relaxed text-teal-dark">
-          Let my agent spend up to <Fill value={f.budget && `$${f.budget}`} /> on <Fill value={f.name} />, ask me above{" "}
-          <Fill value={f.threshold && `$${f.threshold}`} />, for <Fill value={f.hours && `${f.hours} hours`} />, at most{" "}
+          Let my agent spend up to <Fill value={f.budget && `${f.budget} tUSD8`} /> on <Fill value={f.name} />, ask me above{" "}
+          <Fill value={f.threshold && `${f.threshold} tUSD8`} />, for <Fill value={f.hours && `${f.hours} hours`} />, at most{" "}
           <Fill value={f.perMinute && `${f.perMinute} payments a minute`} />.
         </p>
 
@@ -146,10 +146,10 @@ function NewTask({ vault }: { vault: Address }) {
 
         <Step n={2} title="Limits">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Field label="Budget" prefix="$">
+            <Field label="Budget" suffix="tUSD8">
               <input aria-label="Budget" className={field} value={f.budget} onChange={set("budget")} placeholder="5.00" />
             </Field>
-            <Field label="Ask me above" prefix="$">
+            <Field label="Ask me above" suffix="tUSD8">
               <input aria-label="Approval threshold" className={field} value={f.threshold} onChange={set("threshold")} placeholder="2.00" />
             </Field>
             <Field label="Runs for" suffix="hours">
@@ -185,8 +185,8 @@ function NewTask({ vault }: { vault: Address }) {
                 <div key={i} className="flex flex-wrap items-center gap-3 text-sm">
                   <span className="w-[200px] truncate font-semibold" title={s.origin}>{s.probing ? "Probing…" : s.origin || "?"}</span>
                   <input aria-label="Seller address" value={s.payTo} onChange={(e) => editSeller(i, { payTo: e.target.value.trim() })} placeholder="0x seller address" className="w-[200px] rounded-lg border border-line-2 px-2.5 py-2" />
-                  <span>$</span>
                   <input aria-label="Expected price" value={s.price} onChange={(e) => editSeller(i, { price: e.target.value })} className="w-[90px] rounded-lg border border-line-2 px-2.5 py-2" />
+                  <span>tUSD8</span>
                   <span className="text-xs text-sub">blocked above {priceCap(s.price, f.tolerance)}</span>
                   <button type="button" onClick={() => setSellers(sellers.filter((_, j) => j !== i))} className="cursor-pointer text-xs text-red">Remove</button>
                   {s.note && <span className="basis-full text-xs text-sub">{s.note}</span>}
@@ -198,7 +198,7 @@ function NewTask({ vault }: { vault: Address }) {
 
         <div className="flex flex-wrap gap-3 border-t border-line pt-6">
           <Primary onClick={submit} disabled={tx.pending} className="rounded-xl px-[22px] py-3.5 text-[15px]">
-            {tx.pending ? "Confirming…" : "Confirm with passkey"}
+            {tx.pending ? "Confirming…" : "Confirm in MetaMask"}
           </Primary>
           <Link href="/app/live" className="rounded-xl border border-line-2 px-[18px] py-3.5 text-[15px] font-semibold text-ink">Cancel</Link>
         </div>
@@ -211,7 +211,7 @@ function NewTask({ vault }: { vault: Address }) {
           <span className="text-[40px] font-bold">{maxLoss}</span>
           <span className="text-[13px] leading-normal text-[#B8C4D4]">
             And only to the {sellers.length} seller{sellers.length === 1 ? "" : "s"} you picked.
-            {f.threshold && ` Payments above $${f.threshold} still need your approval.`}
+            {f.threshold && ` Payments above ${f.threshold} tUSD8 still need your approval.`}
           </span>
         </div>
         <div className="flex flex-col gap-2.5 rounded-2xl border border-line bg-white p-5 text-sm">

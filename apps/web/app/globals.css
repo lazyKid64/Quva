@@ -346,3 +346,18 @@
     animation: none;
   }
 }
+
+/* Live counters: a value that just changed glows once; a new feed row slides in. */
+@keyframes counter-flash {
+  0% { color: var(--flash); text-shadow: 0 0 18px var(--flash); }
+  100% { text-shadow: 0 0 0 transparent; }
+}
+.counter-flash { animation: counter-flash 1.4s ease-out; }
+@keyframes feed-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: none; }
+}
+.feed-in { animation: feed-in 0.5s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .counter-flash, .feed-in { animation: none; }
+}

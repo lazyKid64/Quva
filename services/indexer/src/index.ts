@@ -39,6 +39,7 @@ on("QuvaVaultFactory:VaultCreated", async ({ event, context }) => {
     owner: event.args.owner,
     createdAt: event.block.timestamp,
     frozen: false,
+    autoFrozenTx: null,
     dailyCap: cfg[0],
     defaultApprovalThreshold: cfg[1],
     defaultMaxPerMinute: cfg[2],
@@ -66,6 +67,7 @@ on("QuvaVault:TaskCreated", async ({ event, context }) => {
     maxPerMinute: a.maxPerMinute,
     paused: false,
     autoPaused: false,
+    autoPausedTx: null,
     closed: false,
     createdAt: event.block.timestamp,
   });
@@ -106,13 +108,13 @@ on("QuvaVault:AutoPaused", async ({ event, context }) => {
   await bump(context, (row) => ({ breakerTrips: row.breakerTrips + 1 }));
   await context.db
     .update(task, { id: taskKey(event.log.address, event.args.taskId) })
-    .set({ paused: true, autoPaused: true });
+    .set({ paused: true, autoPaused: true, autoPausedTx: event.transaction.hash });
 });
 
 on("QuvaVault:TaskUnpaused", async ({ event, context }) => {
   await context.db
     .update(task, { id: taskKey(event.log.address, event.args.taskId) })
-    .set({ paused: false, autoPaused: false });
+    .set({ paused: false, autoPaused: false, autoPausedTx: null });
 });
 
 on("QuvaVault:TaskSellerRemoved", async ({ event, context }) => {
@@ -132,14 +134,14 @@ on("QuvaVault:SellerAutoBlocked", async ({ event, context }) => {
   const a = event.args;
   await context.db
     .update(taskSeller, { id: sellerKey(event.log.address, a.taskId, a.seller) })
-    .set({ allowed: false, autoBlocked: true });
+    .set({ allowed: false, autoBlocked: true, autoBlockedTx: event.transaction.hash });
 });
 
 on("QuvaVault:TaskSellerReallowed", async ({ event, context }) => {
   const a = event.args;
   await context.db
     .update(taskSeller, { id: sellerKey(event.log.address, a.taskId, a.seller) })
-    .set({ allowed: true, autoBlocked: false });
+    .set({ allowed: true, autoBlocked: false, autoBlockedTx: null });
 });
 
 // --------------------------------------------------------------- payments
@@ -280,11 +282,11 @@ on("QuvaVault:Frozen", async ({ event, context }) => {
 
 on("QuvaVault:VaultAutoFrozen", async ({ event, context }) => {
   await bump(context, (row) => ({ breakerTrips: row.breakerTrips + 1 }));
-  await context.db.update(vault, { id: event.log.address }).set({ frozen: true });
+  await context.db.update(vault, { id: event.log.address }).set({ frozen: true, autoFrozenTx: event.transaction.hash });
 });
 
 on("QuvaVault:Unfrozen", async ({ event, context }) => {
-  await context.db.update(vault, { id: event.log.address }).set({ frozen: false });
+  await context.db.update(vault, { id: event.log.address }).set({ frozen: false, autoFrozenTx: null });
 });
 
 function applyRule(key: number, value: bigint) {

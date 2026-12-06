@@ -1,11 +1,10 @@
 import type { LedgerRow, ApprovalRow } from "./indexer";
 
-export type Status = "Paid" | "Pending" | "In escrow" | "Returned" | "Waiting" | "Approved" | "Expired" | "Rejected" | "Blocked";
+export type Status = "Paid" | "Pending" | "Returned" | "Waiting" | "Approved" | "Expired" | "Rejected" | "Blocked";
 
 export const STATUS_STYLE: Record<Status, { bg: string; fg: string; border: string }> = {
   Paid: { bg: "#D1FAE5", fg: "#065F46", border: "#E2E8F0" },
   Pending: { bg: "#E8EFFB", fg: "#1E40AF", border: "#E2E8F0" },
-  "In escrow": { bg: "#DBEAFE", fg: "#1D4ED8", border: "#BFDBFE" },
   Returned: { bg: "#EDE9FE", fg: "#5B21B6", border: "#E2E8F0" },
   Waiting: { bg: "#FEF3C7", fg: "#92400E", border: "#FCD34D" },
   Approved: { bg: "#D1FAE5", fg: "#065F46", border: "#E2E8F0" },
@@ -18,15 +17,8 @@ export const STATUS_STYLE: Record<Status, { bg: string; fg: string; border: stri
 export function rowStatus(row: LedgerRow, approval: ApprovalRow | undefined, nowSec: number): { status: Status; reason: string } {
   if (row.outcome === "Blocked") return { status: "Blocked", reason: row.reason ?? "Blocked by your rules." };
   if (row.outcome === "Authorized") {
-    const escrow = row.operator !== null;
-    if (row.status === "Settled") {
-      return { status: "Paid", reason: escrow ? "Paid on delivery" : "Approved seller, under limit" };
-    }
+    if (row.status === "Settled") return { status: "Paid", reason: "Approved seller, under limit" };
     if (row.status === "Released") return { status: "Returned", reason: "Not settled in time; budget returned" };
-    if (row.status === "Escrowed") return { status: "In escrow", reason: "Held until the seller delivers" };
-    if (row.status === "Returned") {
-      return { status: "Returned", reason: "Not captured by the deadline; returned to the wallet and budget" };
-    }
     return { status: "Pending", reason: "Authorized; waiting for the seller to collect" };
   }
   const reasons = (row.escalation ?? []).join(" · ");

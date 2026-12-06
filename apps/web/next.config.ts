@@ -12,8 +12,6 @@ const nextConfig: NextConfig = {
   agentRules: false,
   experimental: { agentUpgrade: false },
   transpilePackages: ["shared"],
-  // The Base Account SDK's Node entry pulls optional server-only packages; keep it out of the server bundle.
-  serverExternalPackages: ["@base-org/account"],
 };
 
 export default createMDX()(nextConfig);

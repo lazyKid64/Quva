@@ -10,12 +10,12 @@ export interface VaultRow {
   id: Address;
   owner: Address;
   frozen: boolean;
+  /** The breaker's VaultAutoFrozen transaction, while the vault stays frozen. */
+  autoFrozenTx?: Hex | null;
   dailyCap: string;
   defaultApprovalThreshold: string;
   defaultMaxPerMinute: string;
   blockedSellers: Address[];
-  /** Pay-on-delivery operator per seller (lowercase seller address to operator). */
-  captureOperators: Record<string, Address>;
   agents: Record<string, Address>;
 }
 export interface TaskSellerRow {
@@ -25,6 +25,7 @@ export interface TaskSellerRow {
   tolBps: number;
   allowed: boolean;
   autoBlocked: boolean;
+  autoBlockedTx?: Hex | null;
 }
 export interface TaskRow {
   id: string;
@@ -38,6 +39,7 @@ export interface TaskRow {
   maxPerMinute: string;
   paused: boolean;
   autoPaused: boolean;
+  autoPausedTx?: Hex | null;
   closed: boolean;
   sellers: TaskSellerRow[];
 }
@@ -54,11 +56,7 @@ export interface LedgerRow {
   seller: Address;
   origin: string | null;
   amount: string;
-  status: "Open" | "Settled" | "Released" | "Escrowed" | "Returned" | null;
-  /** Auth-capture (pay on delivery) only. */
-  operator: Address | null;
-  captureDeadline: string | null;
-  returned: string | null;
+  status: "Open" | "Settled" | "Released" | null;
   disputed: boolean;
   txHash: Hex;
   timestamp: string;
@@ -81,6 +79,36 @@ export interface ChangeRow {
   value: string;
   executeAfter: string;
   status: "Pending" | "Done" | "Cancelled";
+}
+
+export interface Counters {
+  totalPaid: string;
+  attacksBlocked: number;
+  blockedAttempts: number;
+  breakerTrips: number;
+  txs: number;
+  lastTx: Hex | null;
+}
+export interface RecentRow {
+  id: string;
+  outcome: "Authorized" | "Blocked";
+  codeName: string | null;
+  status: "Open" | "Settled" | "Released" | null;
+  origin: string | null;
+  amount: string;
+  txHash: Hex;
+  timestamp: string;
+}
+export interface IndexerStatus {
+  block: number;
+  timestamp: number;
+}
+export interface IdentityRow {
+  id: string;
+  owner: Address;
+  vault: Address | null;
+  taskId: string | null;
+  txHash: Hex;
 }
 
 async function get<T>(path: string): Promise<T> {
@@ -159,4 +187,55 @@ export function useLiveUpdates(vault: Address | undefined) {
     source.addEventListener("ledger", () => void queryClient.invalidateQueries());
     return () => source.close();
   }, [vault, demo, queryClient]);
+}
+
+/** Live counters (SPEC 13). No demo data: when the indexer is down the caller shows nothing rather than numbers. */
+export function useCounters() {
+  return useQuery({
+    queryKey: ["counters"],
+    queryFn: () => get<Counters>("/counters"),
+    refetchInterval: POLL_MS,
+    retry: false,
+  });
+}
+
+/** The latest paid and blocked calls across all vaults, for the landing page feed. */
+export function useRecent() {
+  return useQuery({ queryKey: ["recent"], queryFn: () => get<RecentRow[]>("/recent"), refetchInterval: POLL_MS, retry: false });
+}
+
+/** The last block the indexer has processed, from Ponder's built-in /status route. */
+export function useIndexerStatus() {
+  return useQuery({
+    queryKey: ["indexerStatus"],
+    queryFn: async () => {
+      const all = await get<Record<string, { block: { number: number; timestamp: number } }>>("/status");
+      const first = Object.values(all ?? {})[0];
+      return first ? ({ block: first.block.number, timestamp: first.block.timestamp } satisfies IndexerStatus) : null;
+    },
+    refetchInterval: POLL_MS,
+    retry: false,
+  });
+}
+
+/** The vault's ERC-8004 agent identities (SPEC 12). */
+export function useIdentities(vault: Address | undefined) {
+  return useIndexer<IdentityRow[]>(["identity", vault], `/identity?vault=${vault}`, !!vault, () => []);
+}
+
+/** One task's ledger for the public receipt (SPEC 14): no wallet and no demo data, oldest first. */
+export function useReceipt(vault: Address | undefined, taskId: string) {
+  return useQuery({
+    queryKey: ["receipt", vault, taskId],
+    queryFn: async () => {
+      const [rows, tasks] = await Promise.all([
+        get<LedgerRow[]>(`/ledger?vault=${vault}&task=${taskId}&limit=500`),
+        get<TaskRow[]>(`/tasks?vault=${vault}`),
+      ]);
+      return { rows: [...(rows ?? [])].reverse(), task: (tasks ?? []).find((t) => t.taskId === taskId) ?? null };
+    },
+    enabled: !!vault,
+    refetchInterval: POLL_MS,
+    retry: false,
+  });
 }

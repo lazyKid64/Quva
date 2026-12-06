@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useConnect, useConnection, useConnectors } from "wagmi";
 import { STATUS_STYLE, type Status } from "@/lib/status";
+import { short, txLink } from "@/lib/chain";
 import { DEMO_VAULT, DemoProvider } from "@/lib/demo";
 import { useMyVault } from "@/lib/vault";
 import { BlockChainArt } from "./BlockChainArt";
@@ -36,6 +37,13 @@ export function Pill({ status }: { status: Status }) {
   );
 }
 
+/** A transaction hash: a link to the Aevum explorer, or plain text on the local fork and in the demo. */
+export function TxHash({ hash, className = "text-[13px]", demo = false }: { hash: string; className?: string; demo?: boolean }) {
+  const href = demo ? undefined : txLink(hash);
+  if (!href) return <span className={`${className} font-mono text-sub`} title={hash}>{short(hash)}</span>;
+  return <a href={href} target="_blank" rel="noreferrer" className={`${className} font-mono`} title={hash}>{short(hash)}</a>;
+}
+
 export function ErrorText({ error }: { error: string | null | undefined }) {
   return error ? <span className="text-[13px] text-red">{error}</span> : null;
 }
@@ -55,7 +63,7 @@ export function Secondary(props: React.ComponentProps<typeof Button>) {
   );
 }
 
-/** Base Account first as the main button; any other wallet (MetaMask, for testing) as a quieter one below it. */
+/** Connects MetaMask, the one wallet the app supports on Aevum. */
 export function ConnectButton() {
   const connectors = useConnectors();
   const { connect, isPending, variables, error } = useConnect();

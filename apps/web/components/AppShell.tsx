@@ -2,21 +2,22 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Activity, BookOpen, Bot, House, ReceiptText, ShieldCheck, SlidersHorizontal, SquarePlus } from "lucide-react";
 import { Logo } from "./Logo";
 import { RibbonBackground } from "./RibbonBackground";
 import { WalletChip } from "./WalletChip";
-import { fmt } from "@/lib/money";
+import { fmtNum } from "@/lib/money";
 import { useMyVault, useVaultBalance } from "@/lib/vault";
 
 const NAV = [
-  { href: "/app", label: "Home" },
-  { href: "/app/live", label: "Live view" },
-  { href: "/app/ledger", label: "Ledger" },
-  { href: "/app/new-task", label: "New task" },
-  { href: "/app/rules", label: "Rules" },
-  { href: "/app/connect", label: "Connect agent" },
-  { href: "/app/security", label: "Security" },
-  { href: "/docs", label: "Docs" },
+  { href: "/app", label: "Home", icon: House },
+  { href: "/app/live", label: "Live view", icon: Activity },
+  { href: "/app/ledger", label: "Ledger", icon: ReceiptText },
+  { href: "/app/new-task", label: "New task", icon: SquarePlus },
+  { href: "/app/rules", label: "Rules", icon: SlidersHorizontal },
+  { href: "/app/connect", label: "Connect agent", icon: Bot },
+  { href: "/app/security", label: "Security", icon: ShieldCheck },
+  { href: "/docs", label: "Docs", icon: BookOpen },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -54,7 +55,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex-1" />
           {vault && (
             <span className="hidden whitespace-nowrap rounded-full bg-white/10 px-3 py-1.5 text-[13px] sm:inline">
-              {balance.data !== undefined ? fmt(balance.data) : "…"} <span className="text-[#B8C4D4]">test USDC</span>
+              {balance.data !== undefined ? fmtNum(balance.data) : "…"} <span className="text-[#B8C4D4]">tUSD8</span>
             </span>
           )}
           <WalletChip />
@@ -78,12 +79,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             {/* Rows fade in; hovering grows a teal bar and nudges the text, and the current page keeps the bar and an arrow. */}
             {NAV.map((item) => {
               const active = pathname === item.href;
+              const Icon = item.icon;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`menu-row group relative flex items-center rounded-lg py-2.5 pr-3 text-[15px] transition-[padding,color] duration-200 ${
+                  className={`menu-row group relative flex items-center gap-3 rounded-lg py-2.5 pr-3 text-[15px] transition-[padding,color] duration-200 ${
                     active ? "bg-teal-mid/12 pl-5 font-bold text-teal-wash" : "pl-3 text-[#B8C4D4] hover:pl-5 hover:text-teal-wash"
                   }`}
                 >
@@ -93,6 +95,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       active ? "h-3/5" : "h-0 group-hover:h-3/5"
                     }`}
                   />
+                  <Icon aria-hidden="true" size={18} strokeWidth={1.75}
+                    className={`flex-none transition-colors duration-200 ${active ? "text-teal-light" : "text-[#8FA0B8] group-hover:text-teal-light"}`} />
                   {item.label}
                   {active && <span aria-hidden="true" className="ml-auto text-teal-light">→</span>}
                 </Link>

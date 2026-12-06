@@ -32,9 +32,11 @@ export function WalletChip() {
       {open && (
         <div role="menu" className="absolute right-0 top-full z-50 mt-2 flex w-52 flex-col rounded-xl border border-[rgba(232,239,251,0.16)] bg-ink p-1.5 text-xs text-[#B8C4D4] shadow-lg">
           <MenuItem onClick={copy}>{copied ? "Copied" : "Copy address"}</MenuItem>
-          <a role="menuitem" href={addressLink(address)} target="_blank" rel="noreferrer" className="rounded-lg px-2.5 py-2 text-[#B8C4D4] hover:bg-white/10 hover:text-teal-wash">
-            View on Basescan
-          </a>
+          {addressLink(address) && (
+            <a role="menuitem" href={addressLink(address)} target="_blank" rel="noreferrer" className="rounded-lg px-2.5 py-2 text-[#B8C4D4] hover:bg-white/10 hover:text-teal-wash">
+              View on the Aevum explorer
+            </a>
+          )}
           <div className="my-1 h-px bg-[rgba(232,239,251,0.16)]" />
           <MenuItem onClick={() => disconnect()} className="text-[#FCA5A5]">Disconnect</MenuItem>
         </div>
@@ -85,7 +87,7 @@ function MenuItem({ onClick, className = "", children }: { onClick: () => void; 
   );
 }
 
-/** A button that opens the list of connectors (Base Account, MetaMask). */
+/** A button that opens the list of connectors (MetaMask). */
 function ConnectWallet() {
   const connectors = useConnectors();
   const { connect, isPending, error } = useConnect();
@@ -149,13 +151,13 @@ function Details({ address, via, network }: { address: Address; via?: string; ne
       </Row>
       <div className="grid grid-cols-2 gap-4 border-t border-line py-2.5">
         <Item label="Network">{network}</Item>
-        <Item label="Gas (ETH)">{gas.data ? `${Number(formatEther(gas.data.value)).toFixed(4)} ETH` : "…"}</Item>
+        <Item label="Gas (tQDAY)">{gas.data ? `${Number(formatEther(gas.data.value)).toFixed(4)} tQDAY` : "…"}</Item>
       </div>
       {vault && (
         <>
           <Row label="Your vault">{short(vault)}</Row>
           <div className="grid grid-cols-2 gap-4 border-t border-line py-2.5">
-            <Item label="Vault balance">{balance.data !== undefined ? `${fmt(balance.data)} USDC` : "…"}</Item>
+            <Item label="Vault balance">{balance.data !== undefined ? fmt(balance.data) : "…"}</Item>
             <Item label="Reserved">{reserved.data !== undefined ? fmt(reserved.data) : "…"}</Item>
           </div>
         </>

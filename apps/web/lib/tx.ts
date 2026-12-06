@@ -1,11 +1,10 @@
 "use client";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import type { Abi, Address } from "viem";
+import type { Abi, Address, Hex } from "viem";
 import { useConfig, useConnection } from "wagmi";
-import { baseSepolia } from "wagmi/chains";
-import { sendCalls, switchChain, waitForCallsStatus, waitForTransactionReceipt, writeContract } from "wagmi/actions";
-import { paymasterUrl } from "./chain";
+import { switchChain, waitForTransactionReceipt, writeContract } from "wagmi/actions";
+import { chain } from "./chain";
 import { useDemo } from "./demo";
 
 export interface Call {
@@ -16,16 +15,16 @@ export interface Call {
 }
 
 /**
- * Sends one or more contract calls. Base Account uses EIP-5792 wallet_sendCalls (one prompt, atomic), with the
- * paymaster capability when NEXT_PUBLIC_PAYMASTER_URL is set. Other wallets (MetaMask) send one transaction per
- * call, in order, each confirmed before the next.
+ * Sends one or more contract calls from MetaMask: one legacy transaction per call (Aevum takes type 0), in order,
+ * each confirmed before the next. `hashes` holds the hashes sent so far, so pages can link them.
  */
 export function useTx() {
   const config = useConfig();
-  const { connector, chainId } = useConnection();
+  const { chainId } = useConnection();
   const queryClient = useQueryClient();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [hashes, setHashes] = useState<Hex[]>([]);
   const demo = useDemo();
 
   async function send(calls: Call[]): Promise<boolean> {
@@ -35,21 +34,14 @@ export function useTx() {
     }
     setPending(true);
     setError(null);
+    setHashes([]);
     try {
-      if (connector?.id === "baseAccount") {
-        const { id } = await sendCalls(config, {
-          calls: calls.map((c) => ({ to: c.address, abi: c.abi, functionName: c.functionName, args: c.args })) as never,
-          capabilities: paymasterUrl ? { paymasterService: { url: paymasterUrl } } : undefined,
-        });
-        const result = await waitForCallsStatus(config, { id, timeout: 120_000 });
-        if (result.status !== "success") throw new Error("The transaction failed onchain.");
-      } else {
-        if (chainId !== baseSepolia.id) await switchChain(config, { chainId: baseSepolia.id });
-        for (const c of calls) {
-          const hash = await writeContract(config, c as never);
-          const receipt = await waitForTransactionReceipt(config, { hash, timeout: 120_000 });
-          if (receipt.status !== "success") throw new Error("The transaction failed onchain.");
-        }
+      if (chainId !== chain.id) await switchChain(config, { chainId: chain.id });
+      for (const c of calls) {
+        const hash = await writeContract(config, { ...c, type: "legacy" } as never);
+        setHashes((h) => [...h, hash]);
+        const receipt = await waitForTransactionReceipt(config, { hash, timeout: 120_000 });
+        if (receipt.status !== "success") throw new Error("The transaction failed onchain.");
       }
       await queryClient.invalidateQueries();
       return true;
@@ -61,5 +53,5 @@ export function useTx() {
     }
   }
 
-  return { send, pending, error };
+  return { send, pending, error, hashes };
 }

@@ -2,7 +2,7 @@
 import { useConnection, useReadContract } from "wagmi";
 import { quvaVaultAbi, usdcAbi } from "shared";
 import type { Address } from "viem";
-import { usdcAddress } from "./chain";
+import { tokenAddress } from "./chain";
 import { DEMO_BALANCE, DEMO_CONFIG, DEMO_RESERVED, demoTaskOnchain, useDemo } from "./demo";
 import { useVaults } from "./indexer";
 
@@ -17,7 +17,7 @@ export function useMyVault() {
 export function useVaultBalance(vault: Address | undefined) {
   const demo = useDemo();
   const read = useReadContract({
-    address: usdcAddress,
+    address: tokenAddress,
     abi: usdcAbi,
     functionName: "balanceOf",
     args: vault ? [vault] : undefined,

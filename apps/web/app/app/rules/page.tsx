@@ -81,8 +81,8 @@ function Rules({ vault }: { vault: Address }) {
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(460px,100%),1fr))] items-start gap-5">
         <Card>
           <h2 className="m-0 text-[17px] font-bold">Hard limits</h2>
-          <LimitRow name="Daily cap" note="Across all tasks, per day" value={dailyCap !== undefined ? fmt(dailyCap) : "…"} unit="$" onSave={(v) => setLimit("cap", v)} busy={tx.pending} />
-          <LimitRow name="Default approval threshold" note="Tasks can set it lower, never higher" value={defThreshold !== undefined ? fmt(defThreshold) : "…"} unit="$" onSave={(v) => setLimit("threshold", v)} busy={tx.pending} />
+          <LimitRow name="Daily cap" note="Across all tasks, per day" value={dailyCap !== undefined ? fmt(dailyCap) : "…"} unit="tUSD8" onSave={(v) => setLimit("cap", v)} busy={tx.pending} />
+          <LimitRow name="Default approval threshold" note="Tasks can set it lower, never higher" value={defThreshold !== undefined ? fmt(defThreshold) : "…"} unit="tUSD8" onSave={(v) => setLimit("threshold", v)} busy={tx.pending} />
           <LimitRow name="Speed limit" note="Payments per minute, per task; more asks you" value={defPerMinute !== undefined ? `${defPerMinute} / min` : "…"} unit="/min" onSave={(v) => setLimit("perMinute", v)} busy={tx.pending} />
           <span className="rounded-lg bg-[#D1FAE5] px-2.5 py-2 text-xs text-[#065F46]">Tightening applies instantly. Loosening waits 10 minutes.</span>
         </Card>
@@ -90,9 +90,6 @@ function Rules({ vault }: { vault: Address }) {
         <Blocklist blocked={vaultRow.data?.blockedSellers ?? []} busy={tx.pending}
           onBlock={(a) => call("blockSeller", [a])}
           onUnblock={(a) => call("proposeChange", [ChangeKey.UNBLOCK_SELLER, BigInt(a)])} />
-
-        <DeliveryOperators operators={vaultRow.data?.captureOperators ?? {}} busy={tx.pending}
-          onSet={(seller, operator) => call("setCaptureOperator", [seller, operator])} />
 
         <Card>
           <div className="flex items-center justify-between gap-2">
@@ -217,32 +214,6 @@ function Blocklist({ blocked, busy, onBlock, onUnblock }: { blocked: Address[]; 
   );
 }
 
-function DeliveryOperators({ operators, busy, onSet }: { operators: Record<string, Address>; busy: boolean; onSet: (seller: Address, operator: Address) => void }) {
-  const [seller, setSeller] = useState("");
-  const [operator, setOperator] = useState("");
-  return (
-    <Card>
-      <h2 className="m-0 text-[17px] font-bold">Pay on delivery</h2>
-      <span className="text-[13px] text-ink-2">
-        The operator holds a payment in escrow until the seller delivers. Set the one you trust for each seller; any other
-        is blocked. It can only pay that seller or return the money to you.
-      </span>
-      {Object.keys(operators).length === 0 && <span className="text-[13px] text-sub">No operators set.</span>}
-      {Object.entries(operators).map(([s, op]) => (
-        <div key={s} className="flex items-center justify-between gap-2 border-t border-line-3 pt-2 text-[13px]">
-          <span>{short(s as Address)} → {short(op)}</span>
-          <button type="button" disabled={busy} onClick={() => onSet(s as Address, zeroAddress)} className="cursor-pointer text-xs font-semibold text-teal">Remove</button>
-        </div>
-      ))}
-      <div className="flex flex-wrap gap-2">
-        <input aria-label="Seller address" className={`${input} flex-1`} value={seller} onChange={(e) => setSeller(e.target.value.trim())} placeholder="0x seller address" />
-        <input aria-label="Operator address" className={`${input} flex-1`} value={operator} onChange={(e) => setOperator(e.target.value.trim())} placeholder="0x operator address" />
-        <Secondary disabled={busy || !isAddress(seller) || !isAddress(operator)} onClick={() => onSet(seller as Address, operator as Address)}>Set</Secondary>
-      </div>
-    </Card>
-  );
-}
-
 function Agents({ agents, busy, onRotate, onAdd }: { agents: Record<string, Address>; busy: boolean; onRotate: (id: string, key: Address) => void; onAdd: (key: Address) => void }) {
   const [rotating, setRotating] = useState<string | null>(null);
   const [key, setKey] = useState("");
@@ -281,7 +252,7 @@ function Withdraw({ free, busy, onWithdraw, onWithdrawAll }: { free: bigint | un
       <span className="text-[15px] font-semibold">Money only goes back to your own wallet.</span>
       <span className="text-[13px] text-[#B8C4D4]">Available (not reserved for open payments): {free !== undefined ? fmt(free) : "…"}</span>
       <div className="flex gap-2">
-        <input aria-label="Amount to withdraw" className={`${input} flex-1 text-ink`} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="$ amount" />
+        <input aria-label="Amount to withdraw" className={`${input} flex-1 text-ink`} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Amount in tUSD8" />
         <button type="button" disabled={busy} className="cursor-pointer rounded-[10px] bg-teal px-3.5 py-2 text-[13px] font-semibold text-white"
           onClick={() => { try { setProblem(null); onWithdraw(toUnits(amount)); } catch (e) { setProblem(e instanceof Error ? e.message : String(e)); } }}>
           Withdraw

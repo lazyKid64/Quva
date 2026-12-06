@@ -100,7 +100,7 @@ function Request({ requestId }: { requestId: Hex }) {
           ) : (
             <>
               <button type="button" disabled={tx.pending} onClick={() => call("approve")} className="flex h-14 cursor-pointer items-center justify-center gap-2.5 rounded-[14px] border-0 bg-teal text-[17px] font-semibold text-white disabled:opacity-60">
-                {tx.pending ? "Confirming…" : "Approve with passkey"}
+                {tx.pending ? "Confirming…" : "Approve in MetaMask"}
               </button>
               <button type="button" disabled={tx.pending} onClick={() => call("reject")} className="h-14 cursor-pointer rounded-[14px] border border-[#FCA5A5] bg-white text-[17px] font-semibold text-red disabled:opacity-60">
                 Reject

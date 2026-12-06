@@ -1,32 +1,39 @@
 import { Anton, Martian_Mono } from "next/font/google";
 import Link from "next/link";
-import { deployments } from "shared";
+import { Counters } from "@/components/Counters";
 import { HalftoneWordmark } from "@/components/HalftoneWordmark";
 import { Logo } from "@/components/Logo";
+import { Providers } from "@/components/Providers";
 import { RibbonBackground } from "@/components/RibbonBackground";
 import { LandingMotion } from "@/components/landing/LandingMotion";
 import { LiquidLogo } from "@/components/landing/LiquidLogo";
 import { ReceiptGlobe } from "@/components/landing/ReceiptGlobe";
 import { ReceiptArt, StepArt } from "@/components/landing/StepArt";
 import { ThreeLocks } from "@/components/landing/ThreeLocks";
+import { InstallLine } from "@/components/landing/InstallLine";
+import { addressLink, chain } from "@/lib/chain";
+import { deploymentRecord } from "@/lib/deployment";
+import { securityResults } from "@/lib/security";
 import { Words, rev } from "@/components/landing/Words";
 import "./landing.css";
 
 const REPO = "https://github.com/lazyKid64/Quva";
-const factory = deployments.baseSepolia.factory;
 
 const steps = [
   { n: "01", t: "Set a task budget", d: "Tell Quva what the agent may spend on this task, which sellers it can pay, and when the budget expires.", mark: "Budget · sellers · expiry" },
   { n: "02", t: "The agent asks the vault", d: "Before every paid request the agent calls the vault with the seller, the amount and the site it came from.", mark: "authorize()" },
   { n: "03", t: "Six checks, in order", d: "Frozen, task inactive, seller not allowed, price above quote, over budget, over the daily cap. Any failure blocks it, with the reason logged.", mark: "6 checks onchain" },
-  { n: "04", t: "You approve the big ones", d: "Payments over your threshold, to a new seller, or too fast wait for a fingerprint on your phone. Ignore it and it expires: no money moves.", mark: "Expires in 300 s" },
-  { n: "05", t: "The seller is paid once", d: "The vault approves one exact USDC authorisation for that seller and amount. It works once and stops working within ten minutes.", mark: "EIP-3009 · ERC-1271" },
+  { n: "04", t: "You approve the big ones", d: "Payments over your threshold, to a new seller, or too fast wait for your OK, from your phone. Ignore it and it expires: no money moves.", mark: "Expires in 300 s" },
+  { n: "05", t: "The seller is paid once", d: "The vault approves one exact tUSD8 authorisation for that seller and amount. It works once and stops working within ten minutes.", mark: "EIP-3009 · ERC-1271" },
   { n: "06", t: "Storms trip the breaker", d: "Three blocked attempts within five minutes pause the task, or cut off the one seller behind them.", mark: "3 blocks · 300 s" },
 ];
 
-const heroMeta = ["Base Sepolia", "USDC", "EIP-3009", "ERC-1271", "x402"];
+const heroMeta = ["QDay Aevum", "tUSD8", "x402", "ERC-8004", "ERC-1271"];
 
-const cols = [
+function footerCols() {
+  const factory = deploymentRecord()?.factory;
+  const link = factory ? addressLink(factory) : undefined;
+  return [
   {
     title: "Product",
     links: [
@@ -38,12 +45,13 @@ const cols = [
   {
     title: "Security",
     links: [
-      { label: "Base Sepolia testnet", href: "#contracts" },
-      { label: `${factory.slice(0, 6)}…${factory.slice(-4)}`, href: `https://sepolia.basescan.org/address/${factory}` },
+      { label: chain.name, href: "/app/security" },
+      ...(factory && link ? [{ label: `${factory.slice(0, 6)}…${factory.slice(-4)}`, href: link }] : []),
       { label: "GitHub", href: REPO },
     ],
   },
-];
+  ];
+}
 
 // Landing type: Anton for display, Martian Mono for every label. Body text keeps the app font (font-mono).
 const anton = Anton({ subsets: ["latin"], weight: "400", variable: "--font-anton" });
@@ -52,6 +60,7 @@ const martian = Martian_Mono({ subsets: ["latin"], weight: "400", variable: "--f
 const caps = "lm-mono";
 
 export default function Landing() {
+  const cols = footerCols();
   return (
     <div className={`w-full overflow-x-clip bg-bg text-ink ${anton.variable} ${martian.variable}`}>
       <LandingMotion />
@@ -109,6 +118,7 @@ export default function Landing() {
                   Read the docs
                 </Link>
               </div>
+              <div {...rev(8, 80)}><InstallLine /></div>
             </div>
           </div>
           <ul className="lm-hero-meta lm-label absolute inset-x-0 bottom-0 m-0 flex list-none flex-wrap justify-center gap-x-8 gap-y-2 border-t border-line px-5 py-4 text-sub sm:justify-between sm:px-11">
@@ -187,7 +197,7 @@ export default function Landing() {
               </ol>
               <div className="flex flex-col gap-2">
                 <div className="lm-meter"><span /></div>
-                <span data-status aria-live="polite" className="lm-label text-teal-light">Agent calls authorize(task 1, ClimaAPI, 0.10 USDC)</span>
+                <span data-status aria-live="polite" className="lm-label text-teal-light">Agent calls authorize(task 1, ClimaAPI, 0.05 tUSD8)</span>
               </div>
             </div>
             <div className="flex justify-center">
@@ -196,7 +206,7 @@ export default function Landing() {
                   <div className="border-b border-line px-5 pb-4 pt-5">
                     <span className="lm-label block text-sub">Quva · payment receipt</span>
                     <strong className="lm-display mt-2 block text-[48px] tracking-[-0.02em]">ClimaAPI</strong>
-                    <span className="lm-label mt-2 block text-teal">0.10 USDC · GET /forecast</span>
+                    <span className="lm-label mt-2 block text-teal">0.05 tUSD8 · GET /forecast</span>
                   </div>
                   <div className="relative min-h-0 flex-1 border-b border-line">
                     <div className="lm-glass absolute inset-3 overflow-hidden rounded-xl">
@@ -227,6 +237,15 @@ export default function Landing() {
           <div className="relative w-full">
             <ThreeLocks />
           </div>
+        </div>
+      </section>
+
+      <section aria-label="Live counters" className="bg-ink px-5 pb-2 pt-12 text-teal-wash sm:px-11">
+        <div className="mx-auto flex max-w-[1240px] flex-col gap-4">
+          <span className={`text-[10.5px] text-teal-light ${caps}`}>Live from {chain.name}, read from the chain</span>
+          <Providers>
+            <Counters tests={securityResults().tests} dark feed />
+          </Providers>
         </div>
       </section>
 

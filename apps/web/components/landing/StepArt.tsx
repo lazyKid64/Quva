@@ -78,7 +78,7 @@ function Budget() {
     <Frame>
       <Hex cx={80} cy={100} r={50} />
       <Hex cx={80} cy={100} r={38} fill={WASH} stroke={TEAL} />
-      <Label x={80} y={94} anchor="middle" size={7} fill={TEAL}>USDC</Label>
+      <Label x={80} y={94} anchor="middle" size={7} fill={TEAL}>tUSD8</Label>
       <text x={80} y={114} textAnchor="middle" className="lm-svg-display" fontSize={22} fill={INK}>10.00</text>
 
       <Label x={150} y={46} size={7} fill={TEAL}>Task budget</Label>
@@ -123,7 +123,7 @@ function Ask() {
         <rect width={96} height={20} rx={10} fill={INK} />
         <Label x={48} y={13} anchor="middle" size={7.5} fill="#E8EFFB">authorize()</Label>
       </g>
-      <Label x={151} y={122} anchor="middle" size={6.5} fill="#5B6578">seller · 0.10 · origin</Label>
+      <Label x={151} y={122} anchor="middle" size={6.5} fill="#5B6578">seller · 0.05 · origin</Label>
 
       <Hex cx={256} cy={100} r={44} />
       <Hex cx={256} cy={100} r={32} fill={WASH} stroke={TEAL} />
@@ -153,7 +153,7 @@ function Checks() {
   );
 }
 
-/** 04: big, new or fast payments wait for the owner's fingerprint, and expire. */
+/** 04: big, new or fast payments wait for the owner's OK, and expire. */
 function Approve() {
   return (
     <Frame>
@@ -162,7 +162,7 @@ function Approve() {
         <rect x={34} y={8} width={28} height={5} rx={2.5} fill={INK} />
         <Label x={48} y={34} anchor="middle" size={6.5} fill={TEAL}>Approve?</Label>
         <text x={48} y={60} textAnchor="middle" className="lm-svg-display" fontSize={22} fill={INK}>7.00</text>
-        <Label x={48} y={72} anchor="middle" size={6.5} fill="#5B6578">USDC · SkyFare</Label>
+        <Label x={48} y={72} anchor="middle" size={6.5} fill="#5B6578">tUSD8 · SkyFare</Label>
         <g transform="translate(48 120)">
           <circle r={26} fill="none" stroke={LINE} strokeWidth={2} />
           <circle r={26} fill="none" stroke={TEAL} strokeWidth={2} strokeLinecap="round" className="lm-ring" transform="rotate(-90)" />
@@ -186,7 +186,7 @@ function Approve() {
   );
 }
 
-/** 05: one exact EIP-3009 authorisation moves USDC from the vault to the seller, once. */
+/** 05: one exact EIP-3009 authorisation moves tUSD8 from the vault to the seller, once. */
 function PaidOnce() {
   return (
     <Frame>
@@ -275,7 +275,7 @@ const RECEIPT_ICONS = [
     <path d="M-8 3 C-5 -6 -2 -6 -2 0 C-2 5 2 -5 4 -1 C5 1 6 1 8 -1" />
     <path d="M-8 7 H8" />
   </g>,
-  // Collected: a USDC coin
+  // Collected: a tUSD8 coin
   <g key="o">
     <circle r={8} />
     <path d="M2.6 -3 C1.8 -4.2 -2.8 -4.4 -2.8 -1.6 C-2.8 1.4 3 0 3 2.8 C3 5 -1.6 5 -3 3.4 M0 -6 V-4.4 M0 4.6 V6" />
@@ -301,7 +301,7 @@ export function ReceiptArt() {
   const xs = [36, 98, 160, 222, 284];
   return (
     <Frame>
-      <Label x={160} y={30} anchor="middle" size={6.5} fill="#5B6578">Base Sepolia · USDC · 0.10</Label>
+      <Label x={160} y={30} anchor="middle" size={6.5} fill="#5B6578">QDay Aevum · tUSD8 · 0.05</Label>
       {xs.slice(1).map((x, k) => (
         <line key={x} x1={xs[k] + 22} y1={84} x2={x - 22} y2={84} strokeWidth={2} data-cue={k + 1} className="rx-seg" />
       ))}

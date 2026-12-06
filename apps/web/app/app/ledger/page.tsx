@@ -1,15 +1,14 @@
 "use client";
 import { useState } from "react";
 import type { Address } from "viem";
-import { NeedVault, PageHeader, Pill, Secondary } from "@/components/ui/bits";
-import { short, txLink } from "@/lib/chain";
+import { NeedVault, PageHeader, Pill, Secondary, TxHash } from "@/components/ui/bits";
 import { useDemo } from "@/lib/demo";
 import { useLiveUpdates, useTasks } from "@/lib/indexer";
-import { fmt } from "@/lib/money";
+import { fmt, fmtNum } from "@/lib/money";
 import { sellerLabel, useViewRows, type ViewRow } from "@/lib/rows";
 import type { Status } from "@/lib/status";
 
-const FILTERS = ["All", "Paid", "In escrow", "Waiting", "Blocked", "Returned", "Expired"] as const;
+const FILTERS = ["All", "Paid", "Waiting", "Blocked", "Returned", "Expired"] as const;
 type Filter = (typeof FILTERS)[number];
 
 export default function LedgerPage() {
@@ -38,9 +37,9 @@ function Ledger({ vault }: { vault: Address }) {
   );
 
   function exportCsv() {
-    const head = ["time", "seller", "task", "status", "why", "amount_usdc", "tx"];
+    const head = ["time", "seller", "task", "status", "why", "amount_tusd8", "tx"];
     const lines = visible.map((r) =>
-      [new Date(Number(r.timestamp) * 1000).toISOString(), sellerLabel(r), taskName(r.taskId), r.view, r.why, fmt(r.amount).slice(1), r.txHash]
+      [new Date(Number(r.timestamp) * 1000).toISOString(), sellerLabel(r), taskName(r.taskId), r.view, r.why, fmtNum(r.amount), r.txHash]
         .map((v) => `"${String(v).replace(/"/g, '""')}"`)
         .join(","),
     );
@@ -99,11 +98,7 @@ function Ledger({ vault }: { vault: Address }) {
                 <td className="px-4 py-3.5 text-ink-2">{r.why}</td>
                 <td className="px-4 py-3.5 text-right font-semibold tabular-nums">{fmt(r.amount)}</td>
                 <td className="px-4 py-3.5">
-                  {demo ? (
-                    <span className="text-[13px] text-sub">{short(r.txHash)}</span>
-                  ) : (
-                    <a href={txLink(r.txHash)} target="_blank" rel="noreferrer" className="text-[13px]">{short(r.txHash)}</a>
-                  )}
+                  <TxHash hash={r.txHash} demo={demo} />
                 </td>
               </tr>
             ))}

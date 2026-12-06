@@ -6,6 +6,8 @@ export const vault = onchainTable("vault", (t) => ({
   owner: t.hex().notNull(),
   createdAt: t.bigint().notNull(),
   frozen: t.boolean().notNull(),
+  /** Set when the breaker froze the vault (VaultAutoFrozen), cleared on unfreeze. */
+  autoFrozenTx: t.hex(),
   dailyCap: t.bigint().notNull(),
   defaultApprovalThreshold: t.bigint().notNull(),
   defaultMaxPerMinute: t.bigint().notNull(),
@@ -28,6 +30,7 @@ export const task = onchainTable("task", (t) => ({
   maxPerMinute: t.bigint().notNull(),
   paused: t.boolean().notNull(),
   autoPaused: t.boolean().notNull(),
+  autoPausedTx: t.hex(),
   closed: t.boolean().notNull(),
   createdAt: t.bigint().notNull(),
 }), (t) => ({ vaultIdx: index().on(t.vault) }));
@@ -43,6 +46,7 @@ export const taskSeller = onchainTable("task_seller", (t) => ({
   tolBps: t.integer().notNull(),
   allowed: t.boolean().notNull(),
   autoBlocked: t.boolean().notNull(),
+  autoBlockedTx: t.hex(),
 }), (t) => ({ taskIdx: index().on(t.vault, t.taskId) }));
 
 /** One row per authorize call, whatever the outcome. id is the paymentId when Authorized, else the log id. */

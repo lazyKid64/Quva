@@ -4,16 +4,17 @@ import { useEffect } from "react";
 /**
  * Drives the landing choreography. One scroll listener reads each stage's progress as a target; a
  * requestAnimationFrame loop eases the shown progress toward it (so wheel steps glide instead of jumping)
- * and writes every animated quantity as a custom property on :root (see app/landing.css). DOM text and
- * classes change only when a derived index changes. One IntersectionObserver reveals the per-word layer.
+ * and writes every animated quantity as a custom property on the stage that uses it (see app/landing.css),
+ * only when its value changes. Writing them on :root restyled the whole page every frame and made scrolling
+ * stutter. DOM text and classes change only when a derived index changes. One IntersectionObserver reveals the per-word layer.
  */
 
 const RECEIPT_STATUS = [
-  "Agent calls authorize(task 1, ClimaAPI, 0.10 USDC)",
+  "Agent calls authorize(task 1, ClimaAPI, 0.05 tUSD8)",
   "Checks 1 to 6 pass: under threshold, seller already paid",
   "Vault approves one EIP-3009 digest, valid for 300 s",
   "Seller collects with the vault's ERC-1271 signature",
-  "Settled: 0.10 USDC booked as spent on task 1",
+  "Settled: 0.05 tUSD8 booked as spent on task 1",
 ];
 
 const RECEIPT_VALUES: Record<string, string[]> = {
@@ -34,7 +35,6 @@ function progress(el: Element | null): number {
 
 export function LandingMotion() {
   useEffect(() => {
-    const root = document.documentElement.style;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const stage = (name: string) => document.querySelector(`[data-stage="${name}"]`);
     const hero = stage("hero");
@@ -46,6 +46,14 @@ export function LandingMotion() {
     const cues = Array.from(document.querySelectorAll<HTMLElement>("[data-cue]"));
     const status = document.querySelector<HTMLElement>("[data-status]");
     const vals = Array.from(document.querySelectorAll<HTMLElement>("[data-val]"));
+
+    // Last value written per stage and property, so unchanged values cost nothing.
+    const written = new Map<string, string>();
+    const put = (el: Element | null, name: string, value: string) => {
+      if (!(el instanceof HTMLElement) || written.get(name) === value) return;
+      written.set(name, value);
+      el.style.setProperty(name, value);
+    };
 
     let phase = -1;
     let chapter = -1;
@@ -114,32 +122,32 @@ export function LandingMotion() {
 
     const write = () => {
       const h = shown.h;
-      root.setProperty("--hero-type-y", `${(-90 * easeOut(h)).toFixed(2)}px`);
-      root.setProperty("--hero-type-scale", (1 - 0.26 * h * h).toFixed(4));
-      root.setProperty("--hero-type-alpha", (1 - clamp((h - 0.25) / 0.6)).toFixed(4));
-      root.setProperty("--hero-meta-alpha", (1 - clamp(h * 2.5)).toFixed(4));
+      put(hero, "--hero-type-y", `${(-90 * easeOut(h)).toFixed(2)}px`);
+      put(hero, "--hero-type-scale", (1 - 0.26 * h * h).toFixed(4));
+      put(hero, "--hero-type-alpha", (1 - clamp((h - 0.25) / 0.6)).toFixed(4));
+      put(hero, "--hero-meta-alpha", (1 - clamp(h * 2.5)).toFixed(4));
 
       const m = shown.m;
-      root.setProperty("--manifesto-wipe", `${(clamp((m - 0.08) / 0.78) * 100).toFixed(2)}%`);
-      root.setProperty("--manifesto-scale", (1 + 0.05 * m).toFixed(4));
+      put(manifesto, "--manifesto-wipe", `${(clamp((m - 0.08) / 0.78) * 100).toFixed(2)}%`);
+      put(manifesto, "--manifesto-scale", (1 + 0.05 * m).toFixed(4));
 
       const r = clamp((shown.r - 0.06) / 0.88);
-      root.setProperty("--rail-shift", `${(-r * railTravel).toFixed(1)}px`);
-      root.setProperty("--rail-meter", r.toFixed(4));
+      put(rail, "--rail-shift", `${(-r * railTravel).toFixed(1)}px`);
+      put(rail, "--rail-meter", r.toFixed(4));
 
       const p = shown.p;
       const enter = easeOut(clamp(p / 0.15));
-      root.setProperty("--receipt-alpha", enter.toFixed(4));
-      root.setProperty("--receipt-enter", `${(38 * (1 - enter)).toFixed(2)}px`);
-      root.setProperty("--receipt-scale", (0.78 + 0.22 * easeOut(clamp(p / 0.25))).toFixed(4));
-      root.setProperty("--receipt-cut", clamp((p - 0.86) / 0.1).toFixed(4));
-      root.setProperty("--receipt-meter", p.toFixed(4));
-      root.setProperty("--receipt-copy-x", `${(-24 * p).toFixed(2)}px`);
+      put(receipt, "--receipt-alpha", enter.toFixed(4));
+      put(receipt, "--receipt-enter", `${(38 * (1 - enter)).toFixed(2)}px`);
+      put(receipt, "--receipt-scale", (0.78 + 0.22 * easeOut(clamp(p / 0.25))).toFixed(4));
+      put(receipt, "--receipt-cut", clamp((p - 0.86) / 0.1).toFixed(4));
+      put(receipt, "--receipt-meter", p.toFixed(4));
+      put(receipt, "--receipt-copy-x", `${(-24 * p).toFixed(2)}px`);
       setPhase(Math.min(RECEIPT_STATUS.length - 1, Math.floor(clamp((p - 0.15) / 0.68) * RECEIPT_STATUS.length)));
 
       const b = shown.b;
-      root.setProperty("--band-y", `${(-4 + 8 * b).toFixed(3)}%`);
-      root.setProperty("--band-scale", (1.1 - 0.045 * b).toFixed(4));
+      put(band, "--band-y", `${(-4 + 8 * b).toFixed(3)}%`);
+      put(band, "--band-scale", (1.1 - 0.045 * b).toFixed(4));
       setChapter(Math.min(2, Math.floor(b * 3)));
     };
 

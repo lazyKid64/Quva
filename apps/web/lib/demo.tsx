@@ -39,7 +39,6 @@ export function demoVaultRow(): VaultRow {
     defaultApprovalThreshold: usd(2),
     defaultMaxPerMinute: "10",
     blockedSellers: [],
-    captureOperators: {},
     agents: { "1": AGENT },
   };
 }
@@ -77,7 +76,7 @@ export function demoLedger(): LedgerRow[] {
   const t = now();
   const row = (i: number, ago: number, r: Partial<LedgerRow> & Pick<LedgerRow, "taskId" | "outcome" | "seller" | "origin" | "amount">): LedgerRow => ({
     id: `demo-${i}`, code: 0, codeName: null, reason: null, escalation: null, paymentId: null, requestId: null, status: null,
-    operator: null, captureDeadline: null, returned: null, disputed: false, txHash: hex(0xd000 + i), timestamp: String(t - ago), ...r,
+    disputed: false, txHash: hex(0xd000 + i), timestamp: String(t - ago), ...r,
   });
   return [
     row(1, 40, { taskId: "1", outcome: "NeedsApproval", seller: SELLER.flights, origin: ORIGIN.flights, amount: usd(2.5), requestId: WAITING_ID, escalation: escalationReasons(1) }),
