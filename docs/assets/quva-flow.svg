@@ -8,7 +8,7 @@
       @media (prefers-reduced-motion: reduce) { .scan { animation: none; opacity: 0; } }
     </style>
     <pattern id="hex" width="24" height="41.57" patternUnits="userSpaceOnUse">
-      <path d="M0 20.78 V6.93 L12 0 L24 6.93 V20.78 L12 27.71 Z M12 27.71 V41.57" fill="none" stroke="#5EEAD4" stroke-opacity="0.06"/>
+      <path d="M0 20.78 V6.93 L12 0 L24 6.93 V20.78 L12 27.71 Z M12 27.71 V41.57" fill="none" stroke="#93C5FD" stroke-opacity="0.06"/>
     </pattern>
     <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="6"/></filter>
     <path id="toPaid" d="M262 280 L470 280 L812 280 C905 280 905 130 998 130"/>
@@ -16,37 +16,37 @@
     <path id="toBlock" d="M262 280 L470 280 L812 280 C905 280 905 430 998 430"/>
   </defs>
 
-  <rect width="1280" height="560" rx="20" fill="#0F1A17"/>
+  <rect width="1280" height="560" rx="20" fill="#0F172A"/>
   <rect width="1280" height="560" rx="20" fill="url(#hex)"/>
 
   <!-- Routes -->
-  <g fill="none" stroke="#5EEAD4" stroke-opacity="0.3" stroke-width="2" stroke-dasharray="6 7">
+  <g fill="none" stroke="#93C5FD" stroke-opacity="0.3" stroke-width="2" stroke-dasharray="6 7">
     <use href="#toPaid"/><use href="#toWait"/><use href="#toBlock"/>
   </g>
 
   <!-- One payment per lap, each to a different outcome. Dots run under the vault card. -->
   <g>
-    <circle r="9" fill="#5EEAD4" filter="url(#soft)" opacity="0.9"><animateMotion dur="7.2s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.33;1" calcMode="linear"><mpath href="#toPaid"/></animateMotion><animate attributeName="opacity" values="0.9;0.9;0;0" keyTimes="0;0.33;0.34;1" dur="7.2s" repeatCount="indefinite"/></circle>
-    <circle r="6" fill="#CCFBF1"><animateMotion dur="7.2s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.33;1" calcMode="linear"><mpath href="#toPaid"/></animateMotion><animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.33;0.34;1" dur="7.2s" repeatCount="indefinite"/></circle>
+    <circle r="9" fill="#93C5FD" filter="url(#soft)" opacity="0.9"><animateMotion dur="7.2s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.33;1" calcMode="linear"><mpath href="#toPaid"/></animateMotion><animate attributeName="opacity" values="0.9;0.9;0;0" keyTimes="0;0.33;0.34;1" dur="7.2s" repeatCount="indefinite"/></circle>
+    <circle r="6" fill="#DBEAFE"><animateMotion dur="7.2s" repeatCount="indefinite" keyPoints="0;1;1" keyTimes="0;0.33;1" calcMode="linear"><mpath href="#toPaid"/></animateMotion><animate attributeName="opacity" values="1;1;0;0" keyTimes="0;0.33;0.34;1" dur="7.2s" repeatCount="indefinite"/></circle>
     <circle r="6" fill="#FCD34D" opacity="0"><animateMotion dur="7.2s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;0.333;0.66;1" calcMode="linear"><mpath href="#toWait"/></animateMotion><animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;0.333;0.66;0.67;1" dur="7.2s" repeatCount="indefinite"/></circle>
     <circle r="6" fill="#FCA5A5" opacity="0"><animateMotion dur="7.2s" repeatCount="indefinite" keyPoints="0;0;1;1" keyTimes="0;0.667;0.97;1" calcMode="linear"><mpath href="#toBlock"/></animateMotion><animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;0.667;0.97;0.98;1" dur="7.2s" repeatCount="indefinite"/></circle>
   </g>
 
   <!-- Agent -->
   <g>
-    <rect x="52" y="228" width="210" height="104" rx="16" fill="#E6F4F1" fill-opacity="0.06" stroke="#5EEAD4" stroke-opacity="0.5"/>
-    <text x="157" y="270" text-anchor="middle" class="h" font-size="22" fill="#E6F4F1">Your agent</text>
-    <text x="157" y="300" text-anchor="middle" font-size="14" fill="#5EEAD4">quva_fetch(url)</text>
+    <rect x="52" y="228" width="210" height="104" rx="16" fill="#E8EFFB" fill-opacity="0.06" stroke="#93C5FD" stroke-opacity="0.5"/>
+    <text x="157" y="270" text-anchor="middle" class="h" font-size="22" fill="#E8EFFB">Your agent</text>
+    <text x="157" y="300" text-anchor="middle" font-size="14" fill="#93C5FD">quva_fetch(url)</text>
   </g>
-  <text x="366" y="266" text-anchor="middle" font-size="12" fill="#B8C9C4">asks the vault</text>
+  <text x="366" y="266" text-anchor="middle" font-size="12" fill="#B8C4D4">asks the vault</text>
 
   <!-- The vault and its checks, in the order authorize runs them -->
   <g>
-    <rect x="470" y="70" width="342" height="420" rx="20" fill="#13231F" stroke="#5EEAD4" stroke-opacity="0.7" stroke-width="1.5"/>
-    <text x="641" y="114" text-anchor="middle" class="h" font-size="22" fill="#E6F4F1">QuvaVault</text>
-    <text x="641" y="140" text-anchor="middle" font-size="14" fill="#5EEAD4">authorize()</text>
-    <rect class="scan" x="490" y="160" width="302" height="34" rx="9" fill="#5EEAD4" fill-opacity="0.16" stroke="#5EEAD4" stroke-opacity="0.6"/>
-    <g font-size="14" fill="#E6F4F1">
+    <rect x="470" y="70" width="342" height="420" rx="20" fill="#16213A" stroke="#93C5FD" stroke-opacity="0.7" stroke-width="1.5"/>
+    <text x="641" y="114" text-anchor="middle" class="h" font-size="22" fill="#E8EFFB">QuvaVault</text>
+    <text x="641" y="140" text-anchor="middle" font-size="14" fill="#93C5FD">authorize()</text>
+    <rect class="scan" x="490" y="160" width="302" height="34" rx="9" fill="#93C5FD" fill-opacity="0.16" stroke="#93C5FD" stroke-opacity="0.6"/>
+    <g font-size="14" fill="#E8EFFB">
       <text x="508" y="182">1  Not frozen or paused</text>
       <text x="508" y="225">2  Task open, not expired</text>
       <text x="508" y="268">3  Seller on the task's list</text>
@@ -55,21 +55,21 @@
       <text x="508" y="397">6  Within the daily cap</text>
       <text x="508" y="440">7  Big, new seller or too fast?</text>
     </g>
-    <text x="641" y="474" text-anchor="middle" font-size="12" fill="#B8C9C4">first failing check decides</text>
+    <text x="641" y="474" text-anchor="middle" font-size="12" fill="#B8C4D4">first failing check decides</text>
   </g>
 
   <!-- Outcomes; each glows as its payment arrives -->
   <g>
-    <rect x="998" y="84" width="232" height="92" rx="16" fill="#14B8A6" fill-opacity="0.12" stroke="#5EEAD4" stroke-width="1.5"><animate attributeName="fill-opacity" values="0.12;0.12;0.4;0.12;0.12" keyTimes="0;0.3;0.34;0.42;1" dur="7.2s" repeatCount="indefinite"/></rect>
-    <text x="1022" y="122" class="h" font-size="20" fill="#CCFBF1">Paid</text>
-    <text x="1022" y="150" font-size="13" fill="#B8C9C4">the seller collects USDC</text>
+    <rect x="998" y="84" width="232" height="92" rx="16" fill="#3B82F6" fill-opacity="0.12" stroke="#93C5FD" stroke-width="1.5"><animate attributeName="fill-opacity" values="0.12;0.12;0.4;0.12;0.12" keyTimes="0;0.3;0.34;0.42;1" dur="7.2s" repeatCount="indefinite"/></rect>
+    <text x="1022" y="122" class="h" font-size="20" fill="#DBEAFE">Paid</text>
+    <text x="1022" y="150" font-size="13" fill="#B8C4D4">the seller collects USDC</text>
 
     <rect x="998" y="234" width="232" height="92" rx="16" fill="#F59E0B" fill-opacity="0.1" stroke="#FCD34D" stroke-opacity="0.8" stroke-width="1.5"><animate attributeName="fill-opacity" values="0.1;0.1;0.35;0.1;0.1" keyTimes="0;0.63;0.67;0.75;1" dur="7.2s" repeatCount="indefinite"/></rect>
     <text x="1022" y="272" class="h" font-size="20" fill="#FDE68A">Waits for you</text>
-    <text x="1022" y="300" font-size="13" fill="#B8C9C4">approve it on your phone</text>
+    <text x="1022" y="300" font-size="13" fill="#B8C4D4">approve it on your phone</text>
 
     <rect x="998" y="384" width="232" height="92" rx="16" fill="#EF4444" fill-opacity="0.1" stroke="#FCA5A5" stroke-opacity="0.8" stroke-width="1.5"><animate attributeName="fill-opacity" values="0.1;0.1;0.35;0.1;0.1" keyTimes="0;0.95;0.975;0.995;1" dur="7.2s" repeatCount="indefinite"/></rect>
     <text x="1022" y="422" class="h" font-size="20" fill="#FECACA">Blocked</text>
-    <text x="1022" y="450" font-size="13" fill="#B8C9C4">reason logged, nothing paid</text>
+    <text x="1022" y="450" font-size="13" fill="#B8C4D4">reason logged, nothing paid</text>
   </g>
 </svg>
