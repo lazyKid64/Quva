@@ -7,9 +7,9 @@ const MARK =
   "data:image/svg+xml," +
   encodeURIComponent(
     '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">' +
-      '<path d="M32 6 L54 19 V45 L32 58 L10 45 V19 Z" fill="none" stroke="#000" stroke-width="6.5" stroke-linejoin="round"/>' +
-      '<path d="M21 32 C27 23 33 41 39 32 L45 32" fill="none" stroke="#000" stroke-width="6.5" stroke-linecap="round"/>' +
-      '<circle cx="21" cy="32" r="5.5" fill="#000"/>' +
+      '<path d="M12 16 L32 40 L52 16" fill="none" stroke="#000" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M22 16 L32 28 L42 16" fill="none" stroke="#000" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<circle cx="32" cy="51" r="5.5" fill="#000"/>' +
       "</svg>",
   );
 

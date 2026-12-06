@@ -130,9 +130,6 @@
 .quva-docs #nd-sidebar .docs-brand svg path:first-child {
   stroke: var(--color-teal-light);
 }
-.quva-docs #nd-sidebar .docs-brand svg circle {
-  fill: var(--color-teal-light);
-}
 
 /* Sidebar section labels (Getting started, Concepts, ...): Sora ExtraBold in teal, like the page headings, followed by a thin rule. */
 .quva-docs #nd-sidebar p {

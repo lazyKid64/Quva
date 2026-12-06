@@ -29,4 +29,4 @@ Read `docs/SPEC.md` before any task. It is the source of truth.
   - `sc-for` repeats markup.
   - The `ref="{{setBg}}"` canvas is the animated ribbon background.
 - Port their layout, spacing, colours, fonts and copy into React components. Do not copy the template syntax or the `support.js` runtime.
-- `design/quva-logo.svg` is the logo (option F, "Bounded block").
+- `design/quva-logo.svg` is the logo ("Funnel V"). The logos inside the older `*.dc.html` mockups are out of date.
