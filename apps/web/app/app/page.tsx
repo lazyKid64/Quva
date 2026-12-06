@@ -5,6 +5,7 @@ import Link from "next/link";
 import { isAddress, type Address } from "viem";
 import { useConnection } from "wagmi";
 import { quvaVaultAbi, quvaVaultFactoryAbi, usdcAbi } from "shared";
+import { Logo } from "@/components/Logo";
 import { Card, ConnectButton, ErrorText, PageHeader, Primary } from "@/components/ui/bits";
 import { factoryAddress, usdcAddress } from "@/lib/chain";
 import { fmt, toUnits } from "@/lib/money";
@@ -27,10 +28,16 @@ export default function Onboarding() {
     <>
       <PageHeader title="Welcome to Quva" sub="Give your AI agent a budget, not your wallet." />
       {!isConnected && (
-        <Card className="max-w-[560px]">
-          <span className="text-sm">
-            Connect your Base Account to start. Your passkey signs every rule change. MetaMask also works for testing.
+        <Card className="mx-auto mt-6 w-full max-w-[420px] items-center gap-4 px-8 py-9 text-center">
+          <span className="grid size-14 place-items-center rounded-2xl bg-teal-wash">
+            <Logo size={32} />
           </span>
+          <div className="flex flex-col gap-1.5">
+            <h2 className="m-0 text-xl font-bold">Connect your wallet</h2>
+            <span className="text-sm leading-relaxed text-sub">
+              Your Base Account owns the vault, and its passkey signs every rule change.
+            </span>
+          </div>
           <ConnectButton />
         </Card>
       )}

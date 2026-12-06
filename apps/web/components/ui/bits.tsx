@@ -55,16 +55,21 @@ export function Secondary(props: React.ComponentProps<typeof Button>) {
   );
 }
 
+/** Base Account first as the main button; any other wallet (MetaMask, for testing) as a quieter one below it. */
 export function ConnectButton() {
   const connectors = useConnectors();
-  const { connect, isPending, error } = useConnect();
+  const { connect, isPending, variables, error } = useConnect();
   return (
-    <div className="flex flex-col items-start gap-2">
-      {connectors.map((c) => (
-        <Primary key={c.uid} onClick={() => connect({ connector: c })} disabled={isPending}>
-          {isPending ? "Connecting…" : `Connect ${c.name}`}
-        </Primary>
-      ))}
+    <div className="flex w-full flex-col gap-2.5">
+      {connectors.map((c, i) => {
+        const Btn = i === 0 ? Primary : Secondary;
+        const busy = isPending && variables?.connector === c;
+        return (
+          <Btn key={c.uid} onClick={() => connect({ connector: c })} disabled={isPending} className="w-full py-3">
+            {busy ? "Connecting…" : i === 0 ? `Connect ${c.name}` : `Use ${c.name} (testing)`}
+          </Btn>
+        );
+      })}
       <ErrorText error={error?.message} />
     </div>
   );
