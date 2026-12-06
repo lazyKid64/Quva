@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quva ledger</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6FAF9}
+a{color:#0F766E;text-decoration:none}a:hover{color:#115E59}
+h1,h2,h3{font-family:'JetBrains Mono',ui-monospace,Menlo,monospace}
+th{font-weight:600;text-align:left}
+</style>
+</helmet>
+<div style="font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; color: #0F1A17; background: #F6FAF9; position: relative; isolation: isolate; min-height: 900px; display: flex; flex-wrap: wrap">
+<canvas ref="{{setBg}}" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: -1"></canvas>
+
+<aside style="flex: 1 1 220px; max-width: 240px; background: #FFFFFF; border-right: 1px solid #E2ECE9; padding: 24px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; color: #0F1A17; padding: 0 8px 20px">
+<svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6 L54 19 V45 L32 58 L10 45 V19 Z" fill="none" stroke="#0F766E" stroke-width="5.5" stroke-linejoin="round"></path><path d="M21 32 C27 23 33 41 39 32 L45 32" fill="none" stroke="#14B8A6" stroke-width="5.5" stroke-linecap="round"></path><circle cx="21" cy="32" r="5" fill="#0F766E"></circle></svg>
+<span style="font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-weight: 700; font-size: 19px">Quva</span>
+</a>
+<a href="LiveView.dc.html" style="padding: 11px 12px; border-radius: 10px; color: #3D4D48; font-size: 15px">Home</a>
+<a href="LiveView.dc.html" style="padding: 11px 12px; border-radius: 10px; color: #3D4D48; font-size: 15px">Live view</a>
+<a href="Ledger.dc.html" style="padding: 11px 12px; border-radius: 10px; background: #E6F4F1; color: #115E59; font-weight: 600; font-size: 15px">Ledger</a>
+<a href="NewTask.dc.html" style="padding: 11px 12px; border-radius: 10px; color: #3D4D48; font-size: 15px">New task</a>
+<a href="Rules.dc.html" style="padding: 11px 12px; border-radius: 10px; color: #3D4D48; font-size: 15px">Rules</a>
+<a href="Connect.dc.html" style="padding: 11px 12px; border-radius: 10px; color: #3D4D48; font-size: 15px">Connect agent</a>
+<a href="Security.dc.html" style="padding: 11px 12px; border-radius: 10px; color: #3D4D48; font-size: 15px">Security</a>
+</aside>
+
+<main style="flex: 999 1 640px; min-width: 0; padding: 28px 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-size: 28px">Ledger</h1>
+<span style="font-size: 14px; color: #5B6B66">Every payment attempt, including the ones the wallet refused.</span>
+</div>
+<button type="button" style="font: inherit; font-size: 14px; font-weight: 600; background: #FFFFFF; color: #0F1A17; border: 1px solid #CFDDD9; padding: 10px 16px; border-radius: 10px">Export CSV</button>
+</div>
+
+<div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center">
+<sc-for list="{{filters}}" as="f" hint-placeholder-count="6">
+<button type="button" style="font: inherit; font-size: 13px; font-weight: 600; padding: 8px 14px; border-radius: 999px; border: 1px solid {{f.border}}; background: {{f.bg}}; color: {{f.fg}}">{{f.label}}</button>
+</sc-for>
+<label for="taskf" style="margin-left: auto; font-size: 13px; color: #5B6B66">Task</label>
+<select id="taskf" style="font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid #CFDDD9; border-radius: 8px; background: #FFFFFF"><option>All tasks</option><option>Trip research: Goa</option></select>
+</div>
+
+<div style="background: #FFFFFF; border: 1px solid #E2ECE9; border-radius: 14px; overflow-x: auto">
+<table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 860px">
+<thead>
+<tr style="background: #F6FAF9; color: #3D4D48; font-size: 12px">
+<th style="padding: 12px 16px">Time</th><th style="padding: 12px 16px">Seller</th><th style="padding: 12px 16px">Task</th><th style="padding: 12px 16px">Status</th><th style="padding: 12px 16px">Why</th><th style="padding: 12px 16px; text-align: right">Amount</th><th style="padding: 12px 16px">Onchain</th>
+</tr>
+</thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="9">
+<tr style="border-top: 1px solid #E2ECE9">
+<td style="padding: 14px 16px; color: #5B6B66; font-variant-numeric: tabular-nums; white-space: nowrap">{{r.time}}</td>
+<td style="padding: 14px 16px; font-weight: 600">{{r.seller}}</td>
+<td style="padding: 14px 16px; color: #3D4D48">{{r.task}}</td>
+<td style="padding: 14px 16px"><span style="font-size: 12px; font-weight: 600; padding: 4px 8px; border-radius: 6px; background: {{r.bg}}; color: {{r.fg}}; white-space: nowrap">{{r.status}}</span></td>
+<td style="padding: 14px 16px; color: #3D4D48">{{r.reason}}</td>
+<td style="padding: 14px 16px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums">{{r.amount}}</td>
+<td style="padding: 14px 16px"><a href="#tx" style="font-size: 13px">{{r.tx}}</a></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<span style="font-size: 13px; color: #5B6B66">Blocked and expired attempts move no money but are still recorded onchain.</span>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  componentWillUnmount() { if (this.bgStop) this.bgStop(); }
+  bgFn() {
+    if (!this.bgRef) this.bgRef = (el) => { if (this.bgStop) { this.bgStop(); this.bgStop = null; } if (el) this.bgStop = this.ribbon(el); };
+    return this.bgRef;
+  }
+  ribbon(canvas) {
+    const root = canvas.parentElement, ctx = canvas.getContext('2d');
+    if (!root || !ctx) return () => {};
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let w = 0, h = 0, dpr = 1, raf = 0, alive = true, visible = true;
+    let px = -1e5, py = -1e5, mx = -1e5, my = -1e5, shock = { x: 0, y: 0, t: -1 };
+    const ribbons = [
+      { y: 0.30, amp: 0.10, f: 1.1, s: 0.00022, ph: 0.0, rgb: '74,222,128', n: 22, spread: 54 },
+      { y: 0.52, amp: 0.14, f: 0.8, s: 0.00016, ph: 2.1, rgb: '134,239,172', n: 18, spread: 70 },
+      { y: 0.74, amp: 0.09, f: 1.4, s: 0.00026, ph: 4.2, rgb: '52,211,153', n: 20, spread: 44 }
+    ];
+    const wave = (u, t, r) => Math.sin(u * r.f * 6.28 + t * r.s * 1000 / 60 + r.ph) * 0.6
+      + Math.sin(u * r.f * 14.4 - t * r.s * 1.7 * 1000 / 60 + r.ph * 2) * 0.25
+      + Math.sin(u * r.f * 3.1 + t * r.s * 0.6 * 1000 / 60 + r.ph * 0.5) * 0.4;
+    const layout = () => {
+      w = Math.max(1, root.offsetWidth); h = Math.max(1, root.offsetHeight);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    };
+    const draw = (now) => {
+      const t = now / 1000 * 60;
+      mx += (px - mx) * 0.12; my += (py - my) * 0.12;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#F6FAF9'; ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'multiply'; ctx.lineWidth = 1.2;
+      const age = shock.t < 0 ? 1e9 : now - shock.t, ringR = age * 0.7, sFade = Math.max(0, 1 - age / 1400);
+      for (const r of ribbons) {
+        for (let k = 0; k < r.n; k++) {
+          const q = k / (r.n - 1) - 0.5;
+          const a = 0.12 + 0.5 * (1 - Math.abs(q) * 2);
+          ctx.strokeStyle = 'rgba(' + r.rgb + ',' + a.toFixed(3) + ')';
+          ctx.beginPath();
+          for (let x = 0; x <= w + 8; x += 8) {
+            const u = x / w;
+            const c = h * (r.y + r.amp * wave(u, t, r));
+            const width = r.spread * (0.55 + 0.45 * Math.sin(u * 4 + t * 0.006 + r.ph));
+            let y = c + q * width * 2 + Math.sin(u * 9 + k * 0.35 + t * 0.01) * 6 * (1 - Math.abs(q));
+            const dx = x - mx, dy = y - my, d = Math.hypot(dx, dy) + 0.001;
+            if (d < 160) { const f = (1 - d / 160); y += (dy / d) * f * f * 46; }
+            if (sFade > 0) {
+              const sd = Math.hypot(x - shock.x, y - shock.y), band = 1 - Math.abs(sd - ringR) / 70;
+              if (band > 0) y += band * 34 * sFade * ((y - shock.y) >= 0 ? 1 : -1);
+            }
+            if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    };
+    const loop = (now) => { raf = 0; if (!alive || !visible) return; draw(now); if (!reduced) raf = requestAnimationFrame(loop); };
+    const wake = () => { if (!raf && alive && visible) raf = requestAnimationFrame(loop); };
+    const local = (e) => { const b = root.getBoundingClientRect(), s = root.offsetWidth ? b.width / root.offsetWidth : 1; return [(e.clientX - b.left) / s, (e.clientY - b.top) / s]; };
+    const onMove = (e) => { const p = local(e); px = p[0]; py = p[1]; if (mx < -1e4) { mx = px; my = py; } };
+    const onLeave = () => { px = -1e5; py = -1e5; mx = -1e5; my = -1e5; };
+    const onDown = (e) => { if (e.target && e.target.closest && e.target.closest('a,button')) return; const p = local(e); shock = { x: p[0], y: p[1], t: performance.now() }; };
+    layout(); draw(performance.now()); wake();
+    root.addEventListener('pointermove', onMove); root.addEventListener('pointerleave', onLeave); root.addEventListener('pointerdown', onDown);
+    const ro = new ResizeObserver(() => { layout(); if (reduced) draw(performance.now()); }); ro.observe(root);
+    const io = new IntersectionObserver((en) => { visible = en[0] ? en[0].isIntersecting : true; if (visible) wake(); }); io.observe(root);
+    return () => { alive = false; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); root.removeEventListener('pointermove', onMove); root.removeEventListener('pointerleave', onLeave); root.removeEventListener('pointerdown', onDown); };
+  }
+  renderVals() {
+    const S = {
+      paid: ['Paid', '#D1FAE5', '#065F46'], approved: ['Approved by you', '#D1FAE5', '#065F46'],
+      wait: ['Waiting', '#FEF3C7', '#92400E'], block: ['Blocked', '#FEE2E2', '#991B1B'],
+      back: ['Returned', '#DBEAFE', '#1E40AF'], expired: ['Expired', '#EEF2F1', '#3D4D48']
+    };
+    const data = [
+      ['10:06', 'StayData', 'approved', 'Over $2.00, approved by fingerprint', '$2.50', '0x4be1…'],
+      ['10:05', 'SkyFare', 'block', 'Price $7.00 above expected $0.80', '$7.00', '0x3b7e…'],
+      ['10:04', '0x9f3c…a21e', 'block', 'Seller not on your list for this task', '$5.00', '0x77a0…'],
+      ['10:03', 'ClimaAPI', 'back', 'Never delivered; escrow reclaimed to your vault', '$0.05', '0x1c9d…'],
+      ['10:03', 'StayData', 'paid', 'Approved seller, under limit', '$0.80', '0xe30f…'],
+      ['10:02', 'SkyFare', 'paid', 'Approved seller, under limit', '$0.70', '0x5a12…'],
+      ['10:02', 'SkyFare', 'paid', 'Approved seller, under limit', '$0.60', '0x90bb…'],
+      ['Yesterday', 'NewsWire', 'expired', 'Approval not given within 5 minutes', '$2.50', '0x2f6e…'],
+      ['Yesterday', 'NewsWire', 'block', 'Would exceed your $10.00 daily limit', '$4.00', '0xc81a…'],
+      ['Yesterday', 'MarketAPI', 'paid', 'Approved seller, under limit', '$0.40', '0x0d44…']
+    ];
+    const rows = data.map(([time, seller, k, reason, amount, tx], i) => ({
+      time, seller, reason, amount, tx, task: i < 7 ? 'Trip research: Goa' : 'Market brief',
+      status: S[k][0], bg: S[k][1], fg: S[k][2]
+    }));
+    const on = { bg: '#0F766E', fg: '#FFFFFF', border: '#0F766E' }, off = { bg: '#FFFFFF', fg: '#3D4D48', border: '#CFDDD9' };
+    const filters = ['All', 'Paid', 'Waiting', 'Blocked', 'Returned', 'Expired'].map((label, i) => ({ label, ...(i === 0 ? on : off) }));
+    return { setBg: this.bgFn(),  rows, filters };
+  }
+}
+</script>
+</body>
+</html>

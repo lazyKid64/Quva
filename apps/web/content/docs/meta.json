@@ -1,0 +1,14 @@
+{
+  "pages": [
+    "---Getting started---",
+    "index",
+    "how-it-works",
+    "quickstart",
+    "---Concepts---",
+    "...concepts",
+    "---Guides---",
+    "...guides",
+    "---Reference---",
+    "...reference"
+  ]
+}

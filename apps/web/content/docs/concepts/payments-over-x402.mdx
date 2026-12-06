@@ -1,0 +1,57 @@
+---
+title: Payments over x402
+description: How a Quva payment travels over x402, how the vault approves it through ERC-1271, and how it is settled or released.
+---
+
+## x402 in short
+
+A seller that wants payment answers `402` with a `PAYMENT-REQUIRED` header: the x402 v2 payment requirements. The buyer retries with a `PAYMENT-SIGNATURE` header that carries the payment. The seller's facilitator verifies it and submits it onchain, and the seller answers with the content and a `PAYMENT-RESPONSE` header.
+
+Quva accepts options on Base Sepolia (`eip155:84532`), in USDC, paying an address that is on the task for the request's origin.
+
+## The `exact` scheme
+
+`exact` pays with an EIP-3009 `transferWithAuthorization` from the vault to the seller.
+
+1. The MCP server sets `validBefore` to the chain's time plus the seller's `maxTimeoutSeconds`, capped at 600 seconds.
+2. It calls `authorize`. On `Authorized`, the vault builds the transfer digest itself, from the vault to the seller, for the exact amount, with `validAfter = 0`, that `validBefore`, and the `paymentId` as the nonce. It reads the type hash and the domain separator from USDC.
+3. The MCP server sends the payment with `from` set to the vault and a placeholder signature (`0x01`).
+4. USDC sees that `from` is a contract and calls the vault's `isValidSignature(digest, signature)`.
+
+`isValidSignature` returns the ERC-1271 magic value `0x1626ba7e` only if the digest belongs to a payment that is still `Open` and `block.timestamp < validBefore`. Otherwise it returns `0xffffffff`. It ignores the signature bytes.
+
+The agent never signs a transfer. It cannot change the seller, the amount or the nonce, because the vault approves only the digest it built.
+
+## Settle and release
+
+Both functions can be called by anyone. The keeper service calls them every 30 seconds.
+
+| Function | When | Effect |
+|---|---|---|
+| `settle(paymentId)` | The payment is `Open` and its USDC nonce is used. | `Settled`. The amount moves from reserved to spent. Emits `PaymentSettled`. |
+| `release(paymentId)` | The payment is `Open`, `validBefore` has passed, and the nonce was never used. | `Released`. The amount goes back to the task's budget and to the day. Emits `PaymentReleased`. |
+
+## Pay on delivery (`auth-capture`)
+
+Some sellers hold the payment in escrow and take it only once they have delivered. Quva supports this with the x402 `auth-capture` scheme and the commerce-payments `AuthCaptureEscrow` (v1.1). The addresses are on the [Smart contracts](/docs/reference/smart-contracts#addresses) page.
+
+The MCP server prefers `auth-capture` when a seller offers it on terms the vault can commit to exactly: the escrow flow, ERC-3009, no fees, no policy, the deployed escrow, and a capture deadline at most one hour away. Otherwise it pays with `exact`.
+
+1. **The operator.** In escrow, one address, the operator (the x402 `captureAuthorizer`), can capture, void and refund. You choose, per seller, which operator you trust, with `setCaptureOperator(seller, operator)` (**Pay on delivery** on the **Rules** page). A payment with any other operator is blocked with `OPERATOR_NOT_ALLOWED`.
+2. **Authorise.** The agent calls `authorizeEscrow`, which runs the same checks as `authorize`, plus the operator check. It reverts with `InvalidEscrowTerms` when the operator is the zero address, or the capture deadline is more than `MAX_CAPTURE_WINDOW` (1 hour) away, before `validBefore`, or after the refund deadline.
+3. **What the vault commits to.** The vault builds the escrow's `PaymentInfo` itself: your operator, the vault as payer, the seller as receiver, USDC, the exact amount, the deadlines, no fees, and a salt derived from the `paymentId`. It approves only a `ReceiveWithAuthorization` to the official collector, whose nonce is the hash of that `PaymentInfo`. So the money can only go to the seller or back to the vault. `paymentInfo(paymentId)` returns it.
+4. **Settle.** Once the escrow has collected the payment, `settle` books it as spent and marks it `Escrowed`.
+5. **Capture or void.** The operator captures the payment after the seller delivers, or voids it if the seller fails.
+6. **Reclaim.** From the capture deadline, anyone can call `reclaim(paymentId)`. The vault pulls back whatever the escrow still holds, and credits the task and the day with everything that came back (reclaimed, voided or refunded). The payment ends `Returned`, or `Settled` if the seller captured all of it. The keeper calls `reclaim` too.
+
+The test sellers use a self-hosted facilitator (`services/facilitator`) as their operator, because the public facilitator does not offer `auth-capture`.
+
+## Payment statuses
+
+| Status | Meaning |
+|---|---|
+| `Open` | Authorised. The seller has not collected yet. |
+| `Settled` | Collected and spent. |
+| `Released` | Never collected. The amount went back to the budget. |
+| `Escrowed` | Pay on delivery: held in escrow. |
+| `Returned` | Pay on delivery: some or all of the money came back to the vault. |

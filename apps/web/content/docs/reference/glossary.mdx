@@ -1,0 +1,39 @@
+---
+title: Glossary
+description: Short definitions of the terms used in these docs.
+---
+
+| Term | Meaning |
+|---|---|
+| Agent | A numbered slot in a vault (`agentId`) with one key. Each task belongs to one agent. |
+| Agent key | The private key the agent's MCP server uses. It can only ask the vault to approve payments. |
+| Approval | A request for the owner to allow one payment. It lasts 5 minutes and can be used once. |
+| `auth-capture` | The x402 scheme for pay on delivery. The payment is held in escrow and captured after the seller delivers. |
+| Breaker | The rule that pauses a task, or blocks one seller, after 3 blocked attempts within the breaker window. |
+| Block code | The number `authorize` returns with a `Blocked` outcome, from `1` (`FROZEN`) to `7` (`OPERATOR_NOT_ALLOWED`). |
+| Daily cap | The most a vault can authorise in one day, across all tasks. |
+| Delay | The 10 minutes (`DELAY` = 600 seconds) a loosening change waits before it can be executed. |
+| Digest | The EIP-712 hash of a USDC transfer authorisation. The vault approves only digests it built itself. |
+| EIP-3009 | The USDC standard for transfers signed in advance (`transferWithAuthorization`, `receiveWithAuthorization`). |
+| ERC-1271 | The standard that lets a contract approve a signature. The vault uses `isValidSignature` to approve its payments. |
+| Escalation bits | The bitmask a `NeedsApproval` outcome carries: `1` above the approval amount, `2` new seller, `4` too fast. |
+| `exact` | The x402 scheme that pays the seller directly, with one EIP-3009 transfer. |
+| Facilitator | The x402 service that verifies a payment and submits it onchain for the seller. |
+| Freeze | A vault-wide stop. Nothing is authorised until the owner unfreezes. |
+| Keeper | The service that calls `settle`, `release`, `reclaim` and `executeChange` every 30 seconds. Anyone can make these calls. |
+| Ledger | The list of every payment attempt, built by the indexer from vault events. |
+| MCP | Model Context Protocol. `quva-mcp` is an MCP server that gives an agent five tools. |
+| Operator | For pay on delivery: the address that can capture, void or refund an escrowed payment (the x402 `captureAuthorizer`). |
+| Origin | The scheme, host and port of a URL, for example `https://seller.example`. Each task seller is tied to one. |
+| Owner | The wallet that created the vault. It controls every rule and is the only place withdrawals go. |
+| `paymentId` | The id of an authorised payment. The vault chooses it, and it is also the transfer's nonce. |
+| Price guard | The check that blocks a payment above a seller's expected price plus its tolerance. |
+| `requestId` | The id of an approval request. |
+| Reserved | Authorised payments that the seller has not collected yet. |
+| Resource | The method and URL of a paid request. `resourceHash` is `keccak256` of `"METHOD URL"`. |
+| Seller | The address a task may pay, tied to one origin, with an expected price. |
+| Spent | Payments the seller collected. |
+| Task | One job for one agent, with a budget, an expiry, limits and a seller list. |
+| Tolerance (`tolBps`) | How far above the expected price a payment may go, in basis points. |
+| Vault | Your `QuvaVault` contract. It holds your USDC and decides every payment. |
+| x402 | The HTTP payment protocol: a seller answers `402` with payment requirements and the buyer retries with a payment. |

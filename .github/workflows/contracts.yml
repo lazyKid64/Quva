@@ -1,0 +1,37 @@
+name: contracts
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: contracts
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: recursive
+
+      - uses: foundry-rs/foundry-toolchain@v1.9.2
+
+      - name: forge build
+        run: forge build
+
+      - name: forge test (fork test excluded)
+        run: forge test --no-match-path "test/fork/*"
+
+  slither:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          submodules: recursive
+
+      - uses: crytic/slither-action@v0.4.2
+        with:
+          target: contracts
+          slither-args: --filter-paths "lib/|test/|script/|spike/"
+          fail-on: high

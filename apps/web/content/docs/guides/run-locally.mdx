@@ -1,0 +1,94 @@
+---
+title: Run Quva locally
+description: How to run the test sellers, the indexer, the keeper, the pay-on-delivery facilitator and the owner app on your machine.
+---
+
+## Requirements
+
+- Node 22 or later and pnpm.
+- Foundry, only if you work on the contracts.
+- Some Base Sepolia ETH for the keeper and facilitator keys, and test USDC for your vault. Public faucets give both out, for example Circle's USDC faucet.
+
+The contracts are already deployed. Their addresses are in `packages/shared/deployments/base-sepolia.json` and on the [Smart contracts](/docs/reference/smart-contracts#addresses) page.
+
+## 1. Install and configure
+
+```sh
+pnpm install
+cp .env.example .env
+```
+
+Every service reads the `.env` file at the repository root. `.env` is git-ignored. Never commit it.
+
+Fill in the keys each service needs:
+
+| Service | Keys | Where the values come from |
+|---|---|---|
+| All | `BASE_SEPOLIA_RPC` | A Base Sepolia RPC URL from your provider. |
+| Test sellers | `FACILITATOR_URL` | The x402 facilitator URL, in the `.env.example` comment. |
+| Test sellers | `SELLER_CLIMA_PAYTO`, `SELLER_STAY_PAYTO`, `SELLER_SKY_PAYTO` | Three different addresses you control, one per seller. |
+| Test sellers | `AUTH_CAPTURE_FACILITATOR_URL` | The local facilitator below. Defaults to `http://localhost:4022` when empty. |
+| Facilitator | `FACILITATOR_KEY` | A new key with a little Base Sepolia ETH. It becomes the escrow operator. |
+| Indexer | `INDEXER_RPC` | Optional. An RPC with a larger `eth_getLogs` range, as described in the `.env.example` comment. |
+| Keeper | `KEEPER_KEY` | A key with a little Base Sepolia ETH for gas. It never holds USDC. |
+| Keeper, MCP | `QUVA_INDEXER_URL` | The indexer, `http://localhost:42069` locally. |
+| Owner app | `NEXT_PUBLIC_FACTORY_ADDRESS`, `NEXT_PUBLIC_USDC_ADDRESS` | The factory and USDC addresses, in the `.env.example` comments. |
+| Owner app | `NEXT_PUBLIC_INDEXER_URL` | The indexer, `http://localhost:42069` locally. |
+| Owner app | `NEXT_PUBLIC_PAYMASTER_URL` | Optional. A paymaster URL to sponsor the owner's transactions. |
+
+The full list, including the keys for deploying contracts and for the MCP server, is on the [Environment variables](/docs/reference/environment-variables) page.
+
+## 2. Build the shared packages
+
+```sh
+pnpm --filter shared build
+pnpm --filter mcp build
+```
+
+## 3. Start each service
+
+Run each in its own terminal:
+
+```sh
+pnpm --filter sellers dev
+pnpm --filter indexer start
+pnpm --filter keeper build && pnpm --filter keeper start
+pnpm --filter facilitator build && pnpm --filter facilitator start
+pnpm --filter web dev
+```
+
+| Service | Address | What it does |
+|---|---|---|
+| Test sellers | `http://localhost:4021` | Three x402 sellers, ClimaAPI, StayData and SkyFare. |
+| Indexer | `http://localhost:42069` | Indexes the factory and every vault, and serves the [Indexer API](/docs/reference/indexer-api). |
+| Keeper | | Every 30 seconds, settles collected payments, releases expired ones, reclaims escrow after its capture deadline, and executes due rule changes. |
+| Facilitator | `http://localhost:4022` | The pay-on-delivery facilitator. Its key is the escrow operator. |
+| Owner app | `http://localhost:3000` | The app and these docs. |
+
+## The test sellers
+
+| Seller | Route | Price | Pays |
+|---|---|---|---|
+| ClimaAPI | `/api/clima/forecast` | $0.10 | `SELLER_CLIMA_PAYTO` |
+| ClimaAPI | `/api/clima/history` | $0.20, pay on delivery | `SELLER_CLIMA_PAYTO` |
+| StayData | `/api/stays/full` | $2.50 | `SELLER_STAY_PAYTO` |
+| SkyFare | `/api/fares` | $0.80 | `SELLER_SKY_PAYTO` |
+| SkyFare | `/api/fares/premium` | $7.00 | `SELLER_SKY_PAYTO` |
+
+`/api/fares/premium` is there to show `PRICE_ABOVE_QUOTE` when the task expects SkyFare's normal price.
+
+Before an agent can use `/api/clima/history`, set the facilitator's address as ClimaAPI's operator under **Pay on delivery** on the **Rules** page. The facilitator prints its address when it starts.
+
+## 4. Try it
+
+Open `http://localhost:3000/app` and follow the [Quickstart](/docs/quickstart). Add sellers by URL, for example `http://localhost:4021/api/clima/forecast`.
+
+## Checks
+
+```sh
+cd contracts && forge test
+pnpm -r typecheck
+node scripts/e2e/run.ts
+```
+
+`forge test` runs the unit, invariant and attack tests, and the fork tests when `BASE_SEPOLIA_RPC` is set. `scripts/e2e/run.ts` runs a payment flow end to end on Base Sepolia. You approve two payments on your phone while it runs.

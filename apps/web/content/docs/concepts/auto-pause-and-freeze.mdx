@@ -1,0 +1,49 @@
+---
+title: Auto-pause, seller auto-block and freeze
+description: How the breaker reacts to repeated blocked payments, and how you freeze and unfreeze the whole vault.
+---
+
+## The breaker
+
+Every task remembers its last 3 blocked attempts: the time and the seller of each. Only `Blocked` outcomes count. Reverted calls and payments waiting for approval do not.
+
+After each blocked attempt, if all 3 remembered attempts happened within `breakerWindow` seconds (the app sets 300, so 5 minutes), the breaker fires:
+
+| The 3 blocks came from | What happens | Event |
+|---|---|---|
+| The same seller | That seller is disallowed for this task. The task keeps running. | `SellerAutoBlocked(taskId, seller)` |
+| More than one seller | The task is paused. | `AutoPaused(taskId)` |
+
+If a task auto-pauses and a different task auto-paused within the same window, the whole vault is frozen too, and `VaultAutoFrozen()` is emitted.
+
+After it fires, the breaker forgets the 3 attempts and starts counting again.
+
+A seller that was auto-blocked makes later payments to it block with `FROZEN`, not `PAYEE_NOT_ALLOWED`.
+
+## Recovering
+
+| Situation | Function | In the app |
+|---|---|---|
+| Task auto-paused | `unpauseTask(taskId)` | **Unpause task** on the **Live view** |
+| Seller auto-blocked | `reallowTaskSeller(taskId, seller)` | **Re-allow seller** on the **Live view** |
+| Vault frozen | `unfreeze()` | **Unfreeze** on the **Live view** |
+
+All three are owner-only and instant. Check the **Ledger** first to see what was blocked and why.
+
+`reallowTaskSeller` works only for a seller the breaker disallowed. A seller you removed reverts with `SellerNotAutoBlocked`.
+
+## Freeze
+
+A frozen vault authorises nothing. Every payment is blocked with `FROZEN`, in every task.
+
+The vault is frozen when:
+
+- you call `freeze()` (**Freeze agent** on the **Live view**);
+- you call `withdrawAll()`, which freezes before it withdraws;
+- the breaker freezes it, as above.
+
+Freezing is instant. Payments that were already authorised can still be collected by their sellers until their deadline, at most 10 minutes after they were authorised.
+
+## The Rules page
+
+The **Auto-pause** card on the **Rules** page shows the breaker's settings, read from your vault, and lists recent auto-pauses and auto-blocks.

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quva phone approval</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6FAF9}
+h1,h2{font-family:'JetBrains Mono',ui-monospace,Menlo,monospace}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; padding: 48px 20px 28px; background: #F6FAF9; position: relative; isolation: isolate; font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; color: #0F1A17; display: flex; flex-direction: column; gap: 16px">
+<canvas ref="{{setBg}}" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: -1"></canvas>
+
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6 L54 19 V45 L32 58 L10 45 V19 Z" fill="none" stroke="#0F766E" stroke-width="5.5" stroke-linejoin="round"></path><path d="M21 32 C27 23 33 41 39 32 L45 32" fill="none" stroke="#14B8A6" stroke-width="5.5" stroke-linecap="round"></path><circle cx="21" cy="32" r="5" fill="#0F766E"></circle></svg>
+<span style="font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-weight: 700; font-size: 18px">Quva</span>
+<span style="margin-left: auto; font-size: 13px; color: #5B6B66">Approval request</span>
+</div>
+
+<div style="background: #FFFFFF; border: 1px solid {{cardBorder}}; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<span style="font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 6px; background: {{badgeBg}}; color: {{badgeFg}}">{{badge}}</span>
+<span style="font-size: 13px; color: #5B6B66; font-variant-numeric: tabular-nums">{{timer}}</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 14px; color: #5B6B66">Your agent wants to pay</span>
+<span style="font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: 52px; font-weight: 700; line-height: 1">$2.50</span>
+<span style="font-size: 17px; font-weight: 600">to StayData</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; font-size: 14px; border-top: 1px solid #E2ECE9; padding-top: 16px">
+<div style="display: flex; justify-content: space-between; gap: 12px"><span style="color: #5B6B66">For</span><span style="text-align: right">Full hotel dataset, Baga beach</span></div>
+<div style="display: flex; justify-content: space-between; gap: 12px"><span style="color: #5B6B66">Task</span><span>Trip research: Goa</span></div>
+<div style="display: flex; justify-content: space-between; gap: 12px"><span style="color: #5B6B66">Budget after</span><span>$4.60 used of $5.00</span></div>
+<div style="display: flex; justify-content: space-between; gap: 12px"><span style="color: #5B6B66">You sign</span><span style="text-align: right">Max $2.50, once, until 10:11</span></div>
+</div>
+<div style="background: #F6FAF9; border-radius: 12px; padding: 14px; font-size: 14px; line-height: 1.5; color: #3D4D48">
+<span style="font-weight: 600; color: #0F1A17">Agent's reason: </span>The free list has 20 hotels; the full set has 240 with prices.
+</div>
+</div>
+
+<sc-if value="{{pending}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 10px; margin-top: auto">
+<button type="button" onClick="{{approve}}" style="font: inherit; font-size: 17px; font-weight: 600; height: 56px; border: 0; border-radius: 14px; background: #0F766E; color: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: pointer">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 11v3"></path><path d="M8 7.5a5 5 0 0 1 9 3V14"></path><path d="M7 11v2a5 5 0 0 0 2 4"></path><path d="M16 17a8 8 0 0 0 1-3"></path><path d="M5 9a8 8 0 0 1 13-4"></path></svg>
+Approve with fingerprint</button>
+<button type="button" onClick="{{reject}}" style="font: inherit; font-size: 17px; font-weight: 600; height: 56px; border: 1px solid #FCA5A5; border-radius: 14px; background: #FFFFFF; color: #B91C1C; cursor: pointer">Reject</button>
+<span style="text-align: center; font-size: 13px; color: #5B6B66">If you do nothing, it expires and no money moves.</span>
+</div>
+</sc-if>
+<sc-if value="{{done}}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 10px; align-items: center; text-align: center">
+<span style="font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: 22px; font-weight: 600">{{doneTitle}}</span>
+<span style="font-size: 14px; color: #5B6B66">{{doneText}}</span>
+<button type="button" onClick="{{reset}}" style="font: inherit; font-size: 15px; font-weight: 600; height: 48px; padding: 0 20px; border: 1px solid #CFDDD9; border-radius: 12px; background: #FFFFFF; color: #0F1A17; cursor: pointer">Show request again</button>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  componentWillUnmount() { if (this.bgStop) this.bgStop(); }
+  bgFn() {
+    if (!this.bgRef) this.bgRef = (el) => { if (this.bgStop) { this.bgStop(); this.bgStop = null; } if (el) this.bgStop = this.ribbon(el); };
+    return this.bgRef;
+  }
+  ribbon(canvas) {
+    const root = canvas.parentElement, ctx = canvas.getContext('2d');
+    if (!root || !ctx) return () => {};
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let w = 0, h = 0, dpr = 1, raf = 0, alive = true, visible = true;
+    let px = -1e5, py = -1e5, mx = -1e5, my = -1e5, shock = { x: 0, y: 0, t: -1 };
+    const ribbons = [
+      { y: 0.30, amp: 0.10, f: 1.1, s: 0.00022, ph: 0.0, rgb: '74,222,128', n: 22, spread: 54 },
+      { y: 0.52, amp: 0.14, f: 0.8, s: 0.00016, ph: 2.1, rgb: '134,239,172', n: 18, spread: 70 },
+      { y: 0.74, amp: 0.09, f: 1.4, s: 0.00026, ph: 4.2, rgb: '52,211,153', n: 20, spread: 44 }
+    ];
+    const wave = (u, t, r) => Math.sin(u * r.f * 6.28 + t * r.s * 1000 / 60 + r.ph) * 0.6
+      + Math.sin(u * r.f * 14.4 - t * r.s * 1.7 * 1000 / 60 + r.ph * 2) * 0.25
+      + Math.sin(u * r.f * 3.1 + t * r.s * 0.6 * 1000 / 60 + r.ph * 0.5) * 0.4;
+    const layout = () => {
+      w = Math.max(1, root.offsetWidth); h = Math.max(1, root.offsetHeight);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    };
+    const draw = (now) => {
+      const t = now / 1000 * 60;
+      mx += (px - mx) * 0.12; my += (py - my) * 0.12;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#F6FAF9'; ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'multiply'; ctx.lineWidth = 1.2;
+      const age = shock.t < 0 ? 1e9 : now - shock.t, ringR = age * 0.7, sFade = Math.max(0, 1 - age / 1400);
+      for (const r of ribbons) {
+        for (let k = 0; k < r.n; k++) {
+          const q = k / (r.n - 1) - 0.5;
+          const a = 0.12 + 0.5 * (1 - Math.abs(q) * 2);
+          ctx.strokeStyle = 'rgba(' + r.rgb + ',' + a.toFixed(3) + ')';
+          ctx.beginPath();
+          for (let x = 0; x <= w + 8; x += 8) {
+            const u = x / w;
+            const c = h * (r.y + r.amp * wave(u, t, r));
+            const width = r.spread * (0.55 + 0.45 * Math.sin(u * 4 + t * 0.006 + r.ph));
+            let y = c + q * width * 2 + Math.sin(u * 9 + k * 0.35 + t * 0.01) * 6 * (1 - Math.abs(q));
+            const dx = x - mx, dy = y - my, d = Math.hypot(dx, dy) + 0.001;
+            if (d < 160) { const f = (1 - d / 160); y += (dy / d) * f * f * 46; }
+            if (sFade > 0) {
+              const sd = Math.hypot(x - shock.x, y - shock.y), band = 1 - Math.abs(sd - ringR) / 70;
+              if (band > 0) y += band * 34 * sFade * ((y - shock.y) >= 0 ? 1 : -1);
+            }
+            if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    };
+    const loop = (now) => { raf = 0; if (!alive || !visible) return; draw(now); if (!reduced) raf = requestAnimationFrame(loop); };
+    const wake = () => { if (!raf && alive && visible) raf = requestAnimationFrame(loop); };
+    const local = (e) => { const b = root.getBoundingClientRect(), s = root.offsetWidth ? b.width / root.offsetWidth : 1; return [(e.clientX - b.left) / s, (e.clientY - b.top) / s]; };
+    const onMove = (e) => { const p = local(e); px = p[0]; py = p[1]; if (mx < -1e4) { mx = px; my = py; } };
+    const onLeave = () => { px = -1e5; py = -1e5; mx = -1e5; my = -1e5; };
+    const onDown = (e) => { if (e.target && e.target.closest && e.target.closest('a,button')) return; const p = local(e); shock = { x: p[0], y: p[1], t: performance.now() }; };
+    layout(); draw(performance.now()); wake();
+    root.addEventListener('pointermove', onMove); root.addEventListener('pointerleave', onLeave); root.addEventListener('pointerdown', onDown);
+    const ro = new ResizeObserver(() => { layout(); if (reduced) draw(performance.now()); }); ro.observe(root);
+    const io = new IntersectionObserver((en) => { visible = en[0] ? en[0].isIntersecting : true; if (visible) wake(); }); io.observe(root);
+    return () => { alive = false; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); root.removeEventListener('pointermove', onMove); root.removeEventListener('pointerleave', onLeave); root.removeEventListener('pointerdown', onDown); };
+  }
+  constructor(p) { super(p); this.state = { s: 'pending' }; }
+  renderVals() {
+    const s = this.state.s;
+    const look = {
+      pending: ['Waiting for you', '#FEF3C7', '#92400E', '#FCD34D', 'Expires in 4:51'],
+      approved: ['Approved by you', '#D1FAE5', '#065F46', '#6EE7B7', 'Paid at 10:06'],
+      rejected: ['Rejected', '#FEE2E2', '#991B1B', '#FCA5A5', 'No money moved']
+    }[s];
+    return { setBg: this.bgFn(), 
+      badge: look[0], badgeBg: look[1], badgeFg: look[2], cardBorder: look[3], timer: look[4],
+      pending: s === 'pending', done: s !== 'pending',
+      doneTitle: s === 'approved' ? 'Payment approved' : 'Payment rejected',
+      doneText: s === 'approved' ? 'The agent got the dataset. It shows in your ledger as approved by you.' : 'The agent was told no and will continue without it.',
+      approve: () => this.setState({ s: 'approved' }),
+      reject: () => this.setState({ s: 'rejected' }),
+      reset: () => this.setState({ s: 'pending' })
+    };
+  }
+}
+</script>
+</body>
+</html>

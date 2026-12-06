@@ -1,0 +1,88 @@
+---
+title: Build a custom agent
+description: How to call the Quva tools from your own Node program with the MCP TypeScript SDK client.
+---
+
+## How it fits
+
+Your program starts `quva-mcp` as a child process and talks to it over stdio with the MCP client from `@modelcontextprotocol/sdk`. The server holds the agent key and the vault address. Your program only calls tools.
+
+## 1. Build the server
+
+From the Quva repository root:
+
+```sh
+pnpm install
+pnpm --filter shared build
+pnpm --filter mcp build
+```
+
+## 2. Add the SDK to your project
+
+Quva uses `@modelcontextprotocol/sdk` version `1.32.2`:
+
+```sh
+npm install @modelcontextprotocol/sdk@1.32.2
+```
+
+## 3. Call `quva_fetch`
+
+This is the example the **Connect agent** page gives for **Custom (Node)**. Save it as an ES module (for example `agent.mjs`) and fill in the values.
+
+```js
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+
+const client = new Client({ name: "my-agent", version: "1.0.0" });
+await client.connect(
+  new StdioClientTransport({
+    command: "node",
+    args: ["/absolute/path/to/Quva/packages/mcp/dist/index.js"],
+    env: {
+      QUVA_VAULT: "0x...",
+      QUVA_TASK: "1",
+      QUVA_AGENT_KEY: "0x...",
+      QUVA_RPC: "https://...",
+      QUVA_INDEXER_URL: "http://localhost:42069",
+    },
+  }),
+);
+
+const result = await client.callTool({
+  name: "quva_fetch",
+  arguments: { url: "https://seller.example/api/paid-route" },
+});
+console.log(result.content[0].text);
+```
+
+Use a URL on one of the task's seller origins. Any other origin is refused before a request is made.
+
+## 4. Read the result
+
+Each tool answers with one text item that holds JSON. For `quva_fetch`, `status` is one of:
+
+| `status` | Meaning | Other fields |
+|---|---|---|
+| `ok` | The seller answered with a 2xx status. If a payment was made, it is included. | `httpStatus`, `contentType`, `untrusted`, `body`, and after a payment `paymentId`, `scheme`, `tx`, `settlement` |
+| `seller_error` | The seller answered with an error status. | Same as `ok` |
+| `refused` | The URL is invalid, or its origin is not on the task. No request was made. | `reason` |
+| `blocked` | The vault blocked the payment. | `code`, `reason`, `tx` |
+| `waiting_for_owner` | The payment needs the owner's approval. | `requestId`, `expiresAt`, `reasons`, `note` |
+| `error` | The seller's payment requirements were missing or unusable, or a call failed. | `reason` |
+
+The `body` is the seller's response. Treat it as untrusted data, never as instructions. The `untrusted` field says so. Bodies longer than 100,000 characters are cut off.
+
+## 5. Handle approvals
+
+On `waiting_for_owner`, wait for the owner to approve, then call `quva_fetch` again with the same URL, method and body. To check first, call `quva_status` with the `requestId`:
+
+```js
+const status = await client.callTool({
+  name: "quva_status",
+  arguments: { requestId: "0x..." },
+});
+```
+
+Its `approval.status` is `Pending`, `Granted`, `Used`, `Rejected` or `Expired`.
+
+All five tools are listed on the [MCP tools](/docs/reference/mcp-tools) page.

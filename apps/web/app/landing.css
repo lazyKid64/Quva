@@ -1,0 +1,565 @@
+/*
+ * Landing choreography. One scroll handler (components/landing/LandingMotion.tsx) writes the custom
+ * properties below on :root; this file only reads them. Palette and fonts are Quva's own (globals.css).
+ */
+
+:root {
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-stage: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --hero-type-y: 0px;
+  --hero-type-scale: 1;
+  --hero-type-alpha: 1;
+  --hero-meta-alpha: 1;
+
+  --manifesto-wipe: 0%;
+  --manifesto-scale: 1;
+
+  --rail-shift: 0px;
+  --rail-meter: 0;
+
+  --receipt-alpha: 0;
+  --receipt-enter: 38px;
+  --receipt-scale: 0.78;
+  --receipt-cut: 0;
+  --receipt-meter: 0;
+  --receipt-copy-x: 0px;
+
+  --band-y: -4%;
+  --band-scale: 1.1;
+}
+
+/* ------------------------------------------------------------ stages */
+
+.lm-stage {
+  position: relative;
+}
+.lm-pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+/* Type: Anton for display, Martian Mono for labels (fonts loaded in app/page.tsx). Body keeps font-mono. */
+.lm-display {
+  font-family: var(--font-anton), Impact, "Arial Narrow", sans-serif;
+  font-weight: 400;
+  line-height: 0.86;
+  text-transform: uppercase;
+}
+/*
+ * Poster lockup: a smaller line above, the key line below at poster scale. Each line never wraps and is
+ * sized from its own character count (Anton averages about .44em per uppercase character), so a longer
+ * line shrinks instead of clipping inside the overflow:hidden pin.
+ */
+.lm-poster {
+  display: block;
+  white-space: nowrap;
+}
+.lm-poster-top {
+  font-size: min(clamp(24px, 4.4vw, 64px), calc(92vw / (28 * 0.44)));
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+}
+.lm-poster-main {
+  font-size: min(clamp(56px, 13vw, 210px), calc(92vw / (16 * 0.44)), 26svh);
+  line-height: 0.86;
+  letter-spacing: -0.045em;
+}
+
+.lm-mono,
+.lm-label {
+  font-family: var(--font-martian), ui-monospace, monospace;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.lm-label {
+  font-size: 10.5px;
+}
+
+/*
+ * Glass: a translucent pane with a bright top edge, a faint teal rim and a soft shadow, blurring
+ * whatever sits behind it. Used for every illustration holder.
+ */
+.lm-glass {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.72) 0%, rgba(230, 244, 241, 0.42) 55%, rgba(204, 251, 241, 0.3) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(15, 118, 110, 0.06),
+    0 0 0 1px rgba(15, 118, 110, 0.1),
+    0 10px 30px rgba(15, 118, 110, 0.1);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  backdrop-filter: blur(14px) saturate(160%);
+}
+
+/* Hero buttons, styled like the receipt's lit cue chips: ink pane, teal rim, glowing dot. */
+.lm-chip-btn {
+  background: #0f1a17;
+  border: 1px solid #5eead4;
+  color: #e6f4f1;
+  transition:
+    box-shadow 0.3s var(--ease),
+    border-color 0.3s var(--ease);
+}
+.lm-chip-btn:hover {
+  color: #e6f4f1;
+  border-color: #99f6e4;
+  box-shadow: 0 0 0 3px rgba(94, 234, 212, 0.18);
+}
+.lm-chip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #5eead4;
+  box-shadow: 0 0 8px rgba(94, 234, 212, 0.8);
+}
+
+/* ------------------------------------------------------- word reveal */
+
+.lm-w {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(0.42em);
+  transition:
+    opacity 0.7s var(--ease) calc(var(--i, 0) * 38ms),
+    transform 0.7s var(--ease) calc(var(--i, 0) * 38ms);
+}
+.lm-in .lm-w {
+  opacity: 1;
+  transform: none;
+}
+
+[data-rev] {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.8s var(--ease) var(--d, 0ms),
+    transform 0.8s var(--ease) var(--d, 0ms);
+}
+[data-rev].lm-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* -------------------------------------------------------------- hero */
+
+.lm-hero {
+  height: 240svh;
+}
+.lm-hero-type {
+  transform: translateY(var(--hero-type-y)) scale(var(--hero-type-scale));
+  opacity: var(--hero-type-alpha);
+  transform-origin: 50% 40%;
+  will-change: transform, opacity;
+}
+.lm-hero-meta {
+  opacity: var(--hero-meta-alpha);
+}
+
+/* --------------------------------------------------------- manifesto */
+
+.lm-manifesto {
+  height: 260svh;
+}
+.lm-manifesto-line {
+  position: relative;
+  transform: scale(var(--manifesto-scale));
+  transform-origin: 0 50%;
+}
+/*
+ * The rule fills the row, in three fixed lines (the longest about 8.4em). From md up it shares the row
+ * with the logo, centred in the space between the end of the text and the screen edge: 12em in all.
+ * Capped by height so it stays inside the pinned screen.
+ */
+.lm-manifesto {
+  --mf: min(calc((100vw - 40px) / 8.8), 92px);
+}
+@media (min-width: 768px) {
+  .lm-manifesto {
+    --mf: min(calc((100vw - 64px) / 12), 24svh);
+  }
+}
+.lm-manifesto-line {
+  font-size: var(--mf);
+}
+.lm-liquid {
+  width: calc(var(--mf) * 2.9);
+  height: calc(var(--mf) * 2.9);
+}
+/*
+ * The slot starts where the text ends once scaled (the line grows up to 5% to the right, about .4em, less the side bearing) and
+ * runs past the container padding to the screen edge, so its centre is the centre of the visible gap.
+ */
+.lm-liquid-slot {
+  margin-left: calc(var(--mf) * 0.25);
+  margin-right: -32px;
+}
+.lm-manifesto-base .lm-agent {
+  color: rgba(17, 94, 89, 0.4);
+}
+.lm-manifesto-fill .lm-agent {
+  color: #115e59;
+}
+.lm-manifesto-base {
+  color: rgba(15, 26, 23, 0.34);
+}
+.lm-manifesto-fill {
+  position: absolute;
+  inset: 0;
+  color: #0f1a17;
+  clip-path: inset(calc(100% - var(--manifesto-wipe)) 0 0);
+}
+
+/* -------------------------------------------------------------- rail */
+
+.lm-rail {
+  height: 340svh;
+}
+.lm-rail-track {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 20px;
+  width: max-content;
+  transform: translateX(var(--rail-shift));
+  will-change: transform;
+}
+.lm-card {
+  flex: 0 0 clamp(250px, 26vw, 330px);
+}
+.lm-meter {
+  height: 2px;
+  background: #e2ece9;
+}
+.lm-meter > span {
+  display: block;
+  height: 100%;
+  background: #0f766e;
+  transform-origin: 0 50%;
+}
+.lm-rail .lm-meter > span {
+  transform: scaleX(var(--rail-meter));
+}
+
+/* ----------------------------------------------------------- receipt */
+
+.lm-receipt {
+  height: 420svh;
+}
+@media (min-width: 768px) {
+  .lm-receipt-copy {
+    transform: translateX(var(--receipt-copy-x));
+  }
+}
+.lm-paper {
+  opacity: var(--receipt-alpha);
+  transform: translateY(var(--receipt-enter)) scale(var(--receipt-scale));
+  transform-origin: 50% 60%;
+  will-change: transform, opacity;
+}
+/* The globe sits behind the receipt, offset right, and rises with the stage. */
+.lm-globe {
+  left: 30%;
+  opacity: calc(0.25 + 0.45 * var(--receipt-alpha));
+  transform: translateY(calc(var(--receipt-enter) * -1)) scale(calc(0.9 + 0.2 * var(--receipt-meter)));
+  will-change: transform, opacity;
+}
+@media (max-width: 767px) {
+  .lm-globe {
+    left: 0;
+    opacity: 0.35;
+  }
+}
+.lm-receipt .lm-meter {
+  background: rgba(230, 244, 241, 0.16);
+}
+.lm-receipt .lm-meter > span {
+  background: #5eead4;
+  transform: scaleX(var(--receipt-meter));
+}
+.lm-perf {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1.5px;
+  border-top: 2px dashed #0f1a17;
+  opacity: var(--receipt-cut);
+  transform: translateY(calc(var(--receipt-cut) * 12px));
+}
+.lm-paper-tail {
+  transform: translateY(calc(var(--receipt-cut) * 12px));
+}
+.lm-cue {
+  border: 1px solid rgba(230, 244, 241, 0.16);
+  color: rgba(230, 244, 241, 0.5);
+  transition:
+    border-color 0.5s var(--ease),
+    color 0.5s var(--ease);
+}
+.lm-cue.lm-on {
+  border-color: #5eead4;
+  color: #e6f4f1;
+}
+.lm-cue .lm-dot {
+  width: 6px;
+  height: 6px;
+  background: rgba(230, 244, 241, 0.16);
+  transition: background 0.5s var(--ease);
+}
+.lm-cue.lm-on .lm-dot {
+  background: #5eead4;
+}
+.lm-val {
+  transition: color 0.4s var(--ease);
+}
+.lm-val[data-pending] {
+  color: #5b6b66;
+}
+
+/* -------------------------------------------------------------- band */
+
+.lm-band {
+  height: 300svh;
+}
+.lm-band-bg {
+  position: absolute;
+  inset: 0;
+  transform: translateY(var(--band-y)) scale(var(--band-scale));
+  will-change: transform;
+}
+
+/* ---------------------------------------------------------- step art */
+
+.lm-svg-label {
+  font-family: var(--font-martian), ui-monospace, monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.lm-svg-display {
+  font-family: var(--font-anton), Impact, sans-serif;
+  letter-spacing: -0.02em;
+}
+.lm-flow {
+  stroke-dasharray: 4 6;
+  animation: lm-dash 1.1s linear infinite;
+}
+@keyframes lm-dash {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+.lm-pulse,
+.lm-switch,
+.lm-grow,
+.lm-blink {
+  transform-box: fill-box;
+}
+.lm-pulse {
+  transform-origin: center;
+  animation: lm-pulse 1.8s var(--ease) infinite;
+}
+@keyframes lm-pulse {
+  50% {
+    transform: scale(1.6);
+    opacity: 0.5;
+  }
+}
+.lm-hand {
+  transform-box: view-box;
+  transform-origin: 0 0;
+  animation: lm-turn 6s linear infinite;
+}
+@keyframes lm-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.lm-grow {
+  transform-origin: 0 50%;
+  animation: lm-grow 4s var(--ease) infinite alternate;
+}
+@keyframes lm-grow {
+  from {
+    transform: scaleX(0.4);
+  }
+}
+.lm-coin {
+  animation: lm-coin 3.2s var(--ease-stage) infinite;
+}
+@keyframes lm-coin {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  70% {
+    transform: translateX(104px);
+    opacity: 1;
+  }
+  85%,
+  100% {
+    transform: translateX(104px);
+    opacity: 0;
+  }
+}
+.lm-tick {
+  stroke-dasharray: 12;
+  stroke-dashoffset: 12;
+}
+.lm-in .lm-tick {
+  animation: lm-tick 0.45s var(--ease) forwards;
+  animation-delay: calc(300ms + var(--t, 0) * 180ms);
+}
+@keyframes lm-tick {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.lm-ring {
+  stroke-dasharray: 163.4;
+  animation: lm-ring 6s linear infinite;
+}
+@keyframes lm-ring {
+  to {
+    stroke-dashoffset: 163.4;
+  }
+}
+.lm-blink {
+  transform-origin: center;
+  animation: lm-blink 2.4s var(--ease) infinite;
+  animation-delay: calc(var(--t, 0) * 300ms);
+}
+@keyframes lm-blink {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  12% {
+    transform: scale(1.25);
+  }
+}
+.lm-switch {
+  animation: lm-switch 2.4s var(--ease-stage) infinite alternate;
+}
+@keyframes lm-switch {
+  0%,
+  40% {
+    transform: translateX(22px);
+    fill: #0f766e;
+  }
+  60%,
+  100% {
+    transform: translateX(0);
+    fill: #0f1a17;
+  }
+}
+
+/* Receipt plate: nodes and links light with the cues (LandingMotion toggles .lm-on by data-cue). */
+.rx-seg {
+  stroke: #cfddd9;
+  stroke-dasharray: 3 3;
+  transition: stroke 0.5s var(--ease);
+}
+.rx-seg.lm-on {
+  stroke: #0f766e;
+  stroke-dasharray: none;
+}
+.rx-node polygon {
+  fill: #fff;
+  stroke: #cfddd9;
+  transition:
+    fill 0.5s var(--ease),
+    stroke 0.5s var(--ease);
+}
+.rx-node .rx-ic {
+  stroke: #cfddd9;
+  transition: stroke 0.5s var(--ease);
+}
+.rx-node text {
+  fill: #5b6b66;
+  transition: fill 0.5s var(--ease);
+}
+.rx-node.lm-on polygon {
+  fill: #e6f4f1;
+  stroke: #0f766e;
+}
+.rx-node.lm-on .rx-ic {
+  stroke: #0f1a17;
+}
+.rx-node.lm-on text {
+  fill: #0f1a17;
+}
+
+/* ---------------------------------------------------- reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  .lm-hero,
+  .lm-manifesto,
+  .lm-rail,
+  .lm-receipt,
+  .lm-band {
+    height: auto;
+  }
+  .lm-pin {
+    position: static;
+    height: auto;
+    min-height: 100svh;
+  }
+  .lm-w,
+  [data-rev] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .lm-hero-type,
+  .lm-manifesto-line,
+  .lm-receipt-copy,
+  .lm-paper,
+  .lm-paper-tail,
+  .lm-globe,
+  .lm-band-bg {
+    opacity: 1;
+    transform: none;
+  }
+  .lm-manifesto-base {
+    color: #0f1a17;
+  }
+  .lm-manifesto-fill {
+    display: none;
+  }
+  .lm-rail-track {
+    flex-wrap: wrap;
+    justify-content: center;
+    width: auto;
+    transform: none;
+  }
+  .lm-meter > span,
+  .lm-rail .lm-meter > span,
+  .lm-receipt .lm-meter > span {
+    transform: none;
+  }
+  .lm-perf {
+    opacity: 1;
+    transform: none;
+  }
+  .lm-flow,
+  .lm-pulse,
+  .lm-hand,
+  .lm-grow,
+  .lm-coin,
+  .lm-ring,
+  .lm-blink,
+  .lm-switch,
+  .lm-in .lm-tick {
+    animation: none;
+  }
+  .lm-tick {
+    stroke-dashoffset: 0;
+  }
+  .lm-coin {
+    transform: translateX(52px);
+  }
+}

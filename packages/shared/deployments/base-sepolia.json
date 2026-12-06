@@ -1,0 +1,9 @@
+{
+  "chainId": 84532,
+  "usdc": "0x036CbD53842c5426634e7929541eC2318f3dCF7e",
+  "factory": "0xFb27C5a00c5Fb0e5062555bE33cb7fbac8e46aDD",
+  "implementation": "0xE4477e9406B5789a5A9CA7CF776A40549Dd4ad5E",
+  "deployBlock": 67484952,
+  "authCaptureEscrow": "0xf96815976523E00e65Be8f34cA5e64b4f41EB19c",
+  "erc3009Collector": "0x8612dfdc421f80336cd14E8EF9cb1E765dB5ab88"
+}

@@ -1,0 +1,59 @@
+---
+title: Sellers and the price guard
+description: How a task's seller list works, how a seller is tied to its URL origin, and how the price guard blocks overcharges.
+---
+
+## The seller list
+
+Each task has its own list of sellers. A seller is the address that receives the payment (the x402 `payTo`). For each seller, the task stores:
+
+| Field | Meaning |
+|---|---|
+| `allowed` | Whether the task may pay this seller now. |
+| `originHash` | `keccak256` of the seller's URL origin, for example `https://seller.example`. |
+| `maxPrice` | The expected price per call, in USDC units (6 decimals). |
+| `tolBps` | How far above `maxPrice` a payment may go, in basis points. `1000` is 10%. |
+
+`createTask` also emits each seller's origin as text in `TaskSellerAdded`, so the MCP server and the indexer can read it.
+
+When you add a seller in the app, it fetches the URL without paying and reads the `payTo` address and the price from the seller's `402` answer. You can edit both before you confirm.
+
+## Origin binding
+
+A seller is tied to one origin. The MCP server computes `originHash = keccak256(origin)` from the URL the agent asked for, and the vault compares it with the stored one.
+
+So a payment is blocked with `PAYEE_NOT_ALLOWED` when:
+
+- the seller address is not on the task, or was removed;
+- the address is on the task, but the request went to a different origin;
+- the seller is on the vault's global blocklist.
+
+Before any request, the MCP server also refuses URLs whose origin is not on the task. It makes no network call for them.
+
+`createTask` checks that each `originHash` equals `keccak256` of its origin text, and reverts with `OriginHashMismatch` otherwise. A seller listed twice in one task reverts with `DuplicateSeller`.
+
+## The price guard
+
+A cap is not a price. The price guard blocks a payment that is above what you expect a seller to charge, even when it fits the budget.
+
+A payment is blocked with `PRICE_ABOVE_QUOTE` when:
+
+```
+amount > maxPrice * (10_000 + tolBps) / 10_000
+```
+
+The division rounds down. For example, with an expected price of `$2.50` and a 10% tolerance, anything above `$2.75` is blocked.
+
+The **New task** form sets one tolerance for all sellers of a task (10% by default), and shows "blocked above" for each seller. The **Rules** page lists every seller's expected price, tolerance and state.
+
+## Changing a seller later
+
+| Action | How |
+|---|---|
+| Lower the expected price | `lowerTaskSellerPrice(taskId, seller, newMaxPrice)`, instant. |
+| Remove from one task | `removeTaskSeller(taskId, seller)`, instant. It cannot be added back to that task. |
+| Block in every task | `blockSeller(seller)`, instant. **Block** on the **Rules** page. |
+| Unblock | `proposeChange(UNBLOCK_SELLER, seller)`, then `executeChange` after 10 minutes. **Unblock** on the **Rules** page. |
+| Re-allow after an auto-block | `reallowTaskSeller(taskId, seller)`, instant. **Re-allow seller** on the **Live view**. |
+
+Raising a price or adding a seller to an existing task is not possible. Create a new task instead.

@@ -1,0 +1,66 @@
+---
+title: Sell to Quva agents
+description: What an API seller needs so that Quva agents can pay it.
+---
+
+## Nothing Quva-specific
+
+Any standard x402 v2 endpoint that offers the `exact` scheme works. You do not need an SDK, an account or a contract from Quva.
+
+Your endpoint must offer:
+
+| Field | Value |
+|---|---|
+| x402 version | `2` |
+| `scheme` | `exact` |
+| `network` | `eip155:84532` (Base Sepolia) |
+| `asset` | USDC on Base Sepolia, `0x036CbD53842c5426634e7929541eC2318f3dCF7e` |
+| `payTo` | Your address |
+| `amount` | Your price, in USDC units (6 decimals) |
+
+The payment requirements go in the `PAYMENT-REQUIRED` header of your `402` answer.
+
+## What is different about a Quva payer
+
+The payer is a vault contract, not a person's wallet. The `from` address of the transfer is the vault, and the signature is a placeholder. Your facilitator must accept ERC-1271 signatures from contract wallets. USDC on Base Sepolia does, and the public x402 facilitator settles these payments.
+
+## How an owner adds you
+
+The owner pastes one of your paid URLs into **New task**. The app fetches it without paying and reads your `payTo` and price from the `402`. It stores:
+
+- your address;
+- your URL's origin, for example `https://api.example.com`;
+- your price as the expected price, plus a tolerance.
+
+So:
+
+- **Keep your `payTo` stable.** The agent pays only the address on its task. If yours changes, the owner has to create a task with the new one.
+- **Serve paid routes from one origin.** A request to another origin is refused.
+- **Keep your price stable.** A price above the owner's expected price plus tolerance is blocked with `PRICE_ABOVE_QUOTE`.
+- **The first payment from each vault needs the owner's approval.** Expect a short delay before it arrives.
+
+## Example
+
+The test sellers in `apps/sellers` use `@x402/next`. A paid route looks like this:
+
+```ts
+import { NextResponse, type NextRequest } from "next/server";
+import { withX402, x402ResourceServer } from "@x402/next";
+import { HTTPFacilitatorClient } from "@x402/core/server";
+import { ExactEvmScheme } from "@x402/evm/exact/server";
+
+const server = new x402ResourceServer(new HTTPFacilitatorClient({ url: process.env.FACILITATOR_URL! })).register(
+  "eip155:84532",
+  new ExactEvmScheme(),
+);
+
+export const GET = withX402(
+  async (_: NextRequest) => NextResponse.json({ forecast: "sunny" }),
+  { accepts: [{ scheme: "exact", price: "$0.10", network: "eip155:84532", payTo: "0x..." }], description: "Forecast" },
+  server,
+);
+```
+
+## Pay on delivery
+
+Quva agents also pay with the x402 `auth-capture` scheme when you offer it on terms the vault accepts: the escrow flow, ERC-3009, no fees, no policy, the commerce-payments v1.1 escrow, and a capture deadline at most one hour away. The owner must also set your operator for your address under **Pay on delivery** on the **Rules** page. See [Payments over x402](/docs/concepts/payments-over-x402#pay-on-delivery-auth-capture).

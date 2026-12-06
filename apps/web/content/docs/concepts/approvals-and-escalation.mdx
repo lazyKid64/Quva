@@ -1,0 +1,57 @@
+---
+title: Approvals and escalation
+description: When a payment waits for the owner, how long a request lasts, and how an approval is used once.
+---
+
+## When a payment needs approval
+
+A payment that passes every block check still needs the owner's approval when any of these is true:
+
+| Bit | Reason | Condition |
+|---|---|---|
+| `1` | Above the approval amount | `amount` is above the task's `approvalThreshold`. |
+| `2` | First payment to this seller | The vault has never authorised a payment to this seller, in any task. |
+| `4` | Too many payments in a minute | The task already made `maxPerMinute` payments in its current one-minute window. |
+
+`authorize` returns `NeedsApproval`, and `code` holds the bits that apply. The MCP server tells the agent `waiting_for_owner`, with the `requestId`, the expiry and the reasons in plain English.
+
+A request does not reserve any money, and it does not count toward the breaker.
+
+## The request
+
+The vault stores an `Approval` and emits `ApprovalRequested(requestId, taskId, seller, amount, resourceHash, reasonMask, expiresAt)`.
+
+- It expires 300 seconds (5 minutes) after it is made.
+- It is for one task, one seller, one resource (the method and URL) and at most one amount.
+- If the agent asks again while an identical request is still pending and unexpired, the vault reuses it.
+
+## Approving
+
+The owner calls `approve(requestId)` or `reject(requestId)`. In the app, **Open approval** on the **Live view** opens the approval page, with **Approve with passkey** and a reject button.
+
+`approve` reverts with `ApprovalNotPending` if the request was already handled, and with `ApprovalExpired` after it expires.
+
+## Using an approval
+
+Approving does not pay anything. The agent has to ask again: it calls `quva_fetch` with the same request, the seller answers `402` again, and the MCP server calls `authorize` again.
+
+`authorize` then looks for the latest approval for the same task, seller and resource. It uses it when:
+
+- its status is `Granted`;
+- it has not expired;
+- the amount is at most the approved amount.
+
+The approval becomes `Used` and the payment skips the escalation step. It still runs every block check first, so a payment that would be blocked stays blocked.
+
+An approval is used once. It cannot pay twice, and it cannot be used after it expires.
+
+## Statuses
+
+| Status | Meaning |
+|---|---|
+| `Pending` | Waiting for the owner. |
+| `Granted` | Approved, not used yet. |
+| `Used` | Consumed by one payment. |
+| `Rejected` | The owner said no. |
+
+A pending request past its `expiresAt` cannot be approved. The MCP server's `quva_status` reports it as `Expired`.

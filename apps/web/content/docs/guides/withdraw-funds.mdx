@@ -1,0 +1,36 @@
+---
+title: Withdraw funds
+description: How to take USDC out of your vault, and why some of it can be reserved.
+---
+
+## Where the money goes
+
+Withdrawals always pay `owner()`, the wallet that owns the vault. There is no way to send them anywhere else.
+
+## How much you can withdraw
+
+You can withdraw the unreserved balance: the vault's USDC minus `totalReserved`, the sum of authorised payments that are still open. Reserved money is waiting for a seller to collect it. It becomes free again when the payment is released.
+
+The **Withdraw** card on the **Rules** page shows the amount available.
+
+## Withdraw an amount
+
+1. Open **Rules** and find **Withdraw**.
+2. Enter an amount and click **Withdraw**. Confirm in your wallet.
+
+This calls `withdraw(amount)`. It reverts with `InsufficientFreeBalance` if the amount is above the unreserved balance. It emits `Withdrawn(to, amount)`.
+
+## Withdraw everything and freeze
+
+**Withdraw all and freeze** calls `withdrawAll()`. It freezes the vault first, so no new payment can be authorised, then sends the whole unreserved balance to you.
+
+To use the vault again, call `unfreeze()` (**Unfreeze** on the **Live view**) and deposit more USDC.
+
+## Money that is still reserved
+
+Open payments stay reserved after `withdrawAll`. Each one ends in one of two ways:
+
+- The seller collects it before its deadline. It is paid.
+- Its deadline passes. Anyone can call `release`, and the amount becomes free. Withdraw it then.
+
+For pay on delivery, money the seller does not capture comes back after the capture deadline, through `reclaim`.

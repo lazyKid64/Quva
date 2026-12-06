@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quva security</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6FAF9}
+a{color:#0F766E;text-decoration:none}a:hover{color:#115E59}
+h1,h2,h3{font-family:'JetBrains Mono',ui-monospace,Menlo,monospace}
+th{font-weight:600;text-align:left}
+</style>
+</helmet>
+<div style="font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; color: #0F1A17; background: #F6FAF9; position: relative; isolation: isolate; min-height: 1960px; display: flex; flex-wrap: wrap">
+<canvas ref="{{setBg}}" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: -1"></canvas>
+
+<aside style="flex: 1 1 220px; max-width: 240px; background: #FFFFFF; border-right: 1px solid #E2ECE9; padding: 24px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; color: #0F1A17; padding: 0 8px 20px">
+<svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6 L54 19 V45 L32 58 L10 45 V19 Z" fill="none" stroke="#0F766E" stroke-width="5.5" stroke-linejoin="round"></path><path d="M21 32 C27 23 33 41 39 32 L45 32" fill="none" stroke="#14B8A6" stroke-width="5.5" stroke-linecap="round"></path><circle cx="21" cy="32" r="5" fill="#0F766E"></circle></svg>
+<span style="font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-weight: 700; font-size: 19px">Quva</span>
+</a>
+<a href="LiveView.dc.html" style="padding: 11px 12px; border-radius: 10px; color: #3D4D48; font-size: 15px">Home</a>
+<a href="LiveView.dc.html" style="padding: 11px 12px; border-radius: 10px; color: #3D4D48; font-size: 15px">Live view</a>
+<a href="Ledger.dc.html" style="padding: 11px 12px; border-radius: 10px; color: #3D4D48; font-size: 15px">Ledger</a>
+<a href="NewTask.dc.html" style="padding: 11px 12px; border-radius: 10px; color: #3D4D48; font-size: 15px">New task</a>
+<a href="Rules.dc.html" style="padding: 11px 12px; border-radius: 10px; color: #3D4D48; font-size: 15px">Rules</a>
+<a href="Connect.dc.html" style="padding: 11px 12px; border-radius: 10px; color: #3D4D48; font-size: 15px">Connect agent</a>
+<a href="Security.dc.html" style="padding: 11px 12px; border-radius: 10px; background: #E6F4F1; color: #115E59; font-weight: 600; font-size: 15px">Security</a>
+</aside>
+
+<main style="flex: 999 1 640px; min-width: 0; padding: 28px 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-size: 28px">Security</h1>
+<span style="font-size: 14px; color: #5B6B66">Proof, not promises. Every claim here is checked by tests or onchain.</span>
+</div>
+<div style="display: flex; gap: 10px; flex-wrap: wrap">
+<a href="#src" style="font-size: 14px; font-weight: 600; background: #FFFFFF; color: #0F1A17; border: 1px solid #CFDDD9; padding: 10px 16px; border-radius: 10px">Source on GitHub ↗</a>
+<a href="#src" style="font-size: 14px; font-weight: 600; background: #0F766E; color: #FFFFFF; padding: 10px 16px; border-radius: 10px">Contracts on Basescan ↗</a>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 14px">
+<sc-for list="{{stats}}" as="st" hint-placeholder-count="4">
+<div style="background: #FFFFFF; border: 1px solid #E2ECE9; border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: #5B6B66">{{st.label}}</span>
+<span style="font-size: 28px; font-weight: 700; color: #0F1A17">{{st.value}}</span>
+<span style="font-size: 12px; color: {{st.noteColor}}">{{st.note}}</span>
+</div>
+</sc-for>
+</div>
+
+<div style="display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start">
+<section style="flex: 2 1 560px; min-width: 0; background: #FFFFFF; border: 1px solid #E2ECE9; border-radius: 14px; overflow: hidden">
+<div style="padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid #E2ECE9">
+<h2 style="margin: 0; font-size: 17px">Invariants</h2>
+<span style="font-size: 12px; color: #5B6B66">Fuzzed: 256 runs × 500 random calls each</span>
+</div>
+<sc-for list="{{invariants}}" as="iv" hint-placeholder-count="8">
+<div style="display: flex; gap: 14px; align-items: center; padding: 12px 20px; border-top: 1px solid #EEF4F2">
+<span style="flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; background: #D1FAE5; color: #065F46; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700">✓</span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 14px; font-weight: 600">{{iv.title}}</span>
+<span style="font-size: 12px; color: #5B6B66">{{iv.detail}}</span>
+</div>
+<span style="flex: 0 0 auto; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 600; color: #065F46">Holding</span>
+</div>
+</sc-for>
+</section>
+
+<section style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<div style="background: #FFFFFF; border: 1px solid #E2ECE9; border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 17px">Verified contracts</h2>
+<sc-for list="{{contracts}}" as="c" hint-placeholder-count="2">
+<div style="display: flex; flex-direction: column; gap: 4px; padding-top: 10px; border-top: 1px solid #EEF4F2">
+<div style="display: flex; justify-content: space-between; gap: 8px"><span style="font-size: 14px; font-weight: 600">{{c.name}}</span><span style="font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px; background: #D1FAE5; color: #065F46">Verified</span></div>
+<a href="#src" style="font-size: 13px">{{c.addr}} ↗</a>
+</div>
+</sc-for>
+<span style="font-size: 12px; color: #5B6B66">Network: Base Sepolia testnet</span>
+</div>
+<div style="background: #0F1A17; color: #E6F4F1; border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: #5EEAD4; font-weight: 600">Every push runs</span>
+<span style="font-size: 13px">forge test (unit, fuzz, invariant)</span>
+<span style="font-size: 13px">forge coverage</span>
+<span style="font-size: 13px">slither . (static analysis)</span>
+<span style="font-size: 12px; color: #B8C9C4">Last CI run: [DATE] · passing</span>
+</div>
+</section>
+</div>
+
+<section style="background: #FFFFFF; border: 1px solid #E2ECE9; border-radius: 14px; overflow-x: auto">
+<div style="padding: 16px 20px; border-bottom: 1px solid #E2ECE9"><h2 style="margin: 0; font-size: 17px">Threat model</h2></div>
+<table style="width: 100%; border-collapse: collapse; font-size: 13px; min-width: 760px">
+<thead><tr style="background: #F6FAF9; color: #3D4D48; font-size: 12px"><th style="padding: 10px 20px">Threat</th><th style="padding: 10px 20px">How Quva stops it</th><th style="padding: 10px 20px">Status</th></tr></thead>
+<tbody>
+<sc-for list="{{threats}}" as="t" hint-placeholder-count="6">
+<tr style="border-top: 1px solid #EEF4F2">
+<td style="padding: 12px 20px; font-weight: 600; white-space: nowrap">{{t.threat}}</td>
+<td style="padding: 12px 20px; color: #3D4D48">{{t.fix}}</td>
+<td style="padding: 12px 20px"><span style="font-size: 11px; font-weight: 600; padding: 4px 8px; border-radius: 6px; white-space: nowrap; background: {{t.bg}}; color: {{t.fg}}">{{t.status}}</span></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1960}}'>
+class Component extends DCLogic {
+  componentWillUnmount() { if (this.bgStop) this.bgStop(); }
+  bgFn() {
+    if (!this.bgRef) this.bgRef = (el) => { if (this.bgStop) { this.bgStop(); this.bgStop = null; } if (el) this.bgStop = this.ribbon(el); };
+    return this.bgRef;
+  }
+  ribbon(canvas) {
+    const root = canvas.parentElement, ctx = canvas.getContext('2d');
+    if (!root || !ctx) return () => {};
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let w = 0, h = 0, dpr = 1, raf = 0, alive = true, visible = true;
+    let px = -1e5, py = -1e5, mx = -1e5, my = -1e5, shock = { x: 0, y: 0, t: -1 };
+    const ribbons = [
+      { y: 0.30, amp: 0.10, f: 1.1, s: 0.00022, ph: 0.0, rgb: '74,222,128', n: 22, spread: 54 },
+      { y: 0.52, amp: 0.14, f: 0.8, s: 0.00016, ph: 2.1, rgb: '134,239,172', n: 18, spread: 70 },
+      { y: 0.74, amp: 0.09, f: 1.4, s: 0.00026, ph: 4.2, rgb: '52,211,153', n: 20, spread: 44 }
+    ];
+    const wave = (u, t, r) => Math.sin(u * r.f * 6.28 + t * r.s * 1000 / 60 + r.ph) * 0.6
+      + Math.sin(u * r.f * 14.4 - t * r.s * 1.7 * 1000 / 60 + r.ph * 2) * 0.25
+      + Math.sin(u * r.f * 3.1 + t * r.s * 0.6 * 1000 / 60 + r.ph * 0.5) * 0.4;
+    const layout = () => {
+      w = Math.max(1, root.offsetWidth); h = Math.max(1, root.offsetHeight);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    };
+    const draw = (now) => {
+      const t = now / 1000 * 60;
+      mx += (px - mx) * 0.12; my += (py - my) * 0.12;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#F6FAF9'; ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'multiply'; ctx.lineWidth = 1.2;
+      const age = shock.t < 0 ? 1e9 : now - shock.t, ringR = age * 0.7, sFade = Math.max(0, 1 - age / 1400);
+      for (const r of ribbons) {
+        for (let k = 0; k < r.n; k++) {
+          const q = k / (r.n - 1) - 0.5;
+          const a = 0.12 + 0.5 * (1 - Math.abs(q) * 2);
+          ctx.strokeStyle = 'rgba(' + r.rgb + ',' + a.toFixed(3) + ')';
+          ctx.beginPath();
+          for (let x = 0; x <= w + 8; x += 8) {
+            const u = x / w;
+            const c = h * (r.y + r.amp * wave(u, t, r));
+            const width = r.spread * (0.55 + 0.45 * Math.sin(u * 4 + t * 0.006 + r.ph));
+            let y = c + q * width * 2 + Math.sin(u * 9 + k * 0.35 + t * 0.01) * 6 * (1 - Math.abs(q));
+            const dx = x - mx, dy = y - my, d = Math.hypot(dx, dy) + 0.001;
+            if (d < 160) { const f = (1 - d / 160); y += (dy / d) * f * f * 46; }
+            if (sFade > 0) {
+              const sd = Math.hypot(x - shock.x, y - shock.y), band = 1 - Math.abs(sd - ringR) / 70;
+              if (band > 0) y += band * 34 * sFade * ((y - shock.y) >= 0 ? 1 : -1);
+            }
+            if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    };
+    const loop = (now) => { raf = 0; if (!alive || !visible) return; draw(now); if (!reduced) raf = requestAnimationFrame(loop); };
+    const wake = () => { if (!raf && alive && visible) raf = requestAnimationFrame(loop); };
+    const local = (e) => { const b = root.getBoundingClientRect(), s = root.offsetWidth ? b.width / root.offsetWidth : 1; return [(e.clientX - b.left) / s, (e.clientY - b.top) / s]; };
+    const onMove = (e) => { const p = local(e); px = p[0]; py = p[1]; if (mx < -1e4) { mx = px; my = py; } };
+    const onLeave = () => { px = -1e5; py = -1e5; mx = -1e5; my = -1e5; };
+    const onDown = (e) => { if (e.target && e.target.closest && e.target.closest('a,button')) return; const p = local(e); shock = { x: p[0], y: p[1], t: performance.now() }; };
+    layout(); draw(performance.now()); wake();
+    root.addEventListener('pointermove', onMove); root.addEventListener('pointerleave', onLeave); root.addEventListener('pointerdown', onDown);
+    const ro = new ResizeObserver(() => { layout(); if (reduced) draw(performance.now()); }); ro.observe(root);
+    const io = new IntersectionObserver((en) => { visible = en[0] ? en[0].isIntersecting : true; if (visible) wake(); }); io.observe(root);
+    return () => { alive = false; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); root.removeEventListener('pointermove', onMove); root.removeEventListener('pointerleave', onLeave); root.removeEventListener('pointerdown', onDown); };
+  }
+  renderVals() {
+    const stats = [
+      { label: 'Invariants', value: '12 / 12', note: 'holding under fuzzing', noteColor: '#065F46' },
+      { label: 'Tests', value: '[N]', note: 'unit + fuzz + invariant, passing', noteColor: '#5B6B66' },
+      { label: 'Coverage', value: '[NN]%', note: 'target: above 90%', noteColor: '#5B6B66' },
+      { label: 'Slither', value: '[N] high', note: 'target: zero high findings', noteColor: '#5B6B66' }
+    ];
+    const invariants = [
+      ['A task never spends more than its budget', 'Spent + reserved ≤ task budget, always'],
+      ['Daily spending never beats the hard cap', 'Across all tasks, per day'],
+      ['The money always adds up', 'Vault USDC ≥ everything reserved for payments'],
+      ['Each payment is approved once', 'One digest, single use, dead after its deadline'],
+      ['No payment reaches a seller that is not allowed', 'Allowlisted for the task and not on the blocklist'],
+      ['Paused means nothing new gets paid', 'No approval while the vault, task or seller is paused'],
+      ['Only the owner can change the rules', 'The agent key can never reach an owner function'],
+      ['An approval runs once and never after expiry', 'Bound to one seller and amount, 5-minute window'],
+      ['No payment above the seller\'s expected price', 'Amount ≤ expected price × tolerance, always'],
+      ['Loosened limits never apply early', 'A raised cap only takes effect after its 10-minute delay'],
+      ['The vault only signs what it built', 'Only USDC transfers to allowed sellers or their escrow'],
+      ['Money leaves only two ways', 'An approved payment, or a withdrawal to you']
+    ].map(([title, detail]) => ({ title, detail }));
+    const contracts = [
+      { name: 'QuvaVault', addr: '0x[VAULT ADDRESS]' },
+      { name: 'QuvaVaultFactory', addr: '0x[FACTORY ADDRESS]' }
+    ];
+    const ok = ['Covered', '#D1FAE5', '#065F46'], lim = ['To verify', '#FEF3C7', '#92400E'];
+    const threats = [
+      ['Prompt injection', 'Rules live in the contract; the agent key can only ask for allowed payments', ok],
+      ['Leaked agent key', 'Damage capped at the task budget, at your prices; rotate in one tap', ok],
+      ['Overspending', 'Task budget, daily cap and vault balance checked on every payment', ok],
+      ['Vault tricked into signing', 'The vault builds every digest itself; only USDC transfers to allowed sellers', ok],
+      ['Escrow sent to the wrong party', 'Vault rebuilds the escrow details; receiver must be the allowed seller', ok],
+      ['Agent refunds itself', 'Agents can\'t refund; sellers capture, undelivered escrow returns to you', ok],
+      ['Replayed payment', 'Single-use nonce, bound to one resource, short deadline', ok],
+      ['Price inflation', 'Price guard blocks anything above the expected price', ok],
+      ['Agent raises its own limits', 'Rule changes need your passkey; loosening waits 10 minutes', ok],
+      ['Hijacked agent keeps trying', 'Task pauses after 3 blocked attempts in 5 minutes', ok],
+      ['Seller tries to pause you', 'A seller causing repeated blocks is blocked for the task, not the whole vault', ok],
+      ['Phished withdrawal', 'Withdrawals only go to your own account', ok],
+      ['Facilitator support for vault signatures', 'Checked on Base Sepolia before launch; self-hosted fallback', lim]
+    ].map(([threat, fix, s]) => ({ threat, fix, status: s[0], bg: s[1], fg: s[2] }));
+    return { setBg: this.bgFn(), stats, invariants, contracts, threats };
+  }
+}
+</script>
+</body>
+</html>

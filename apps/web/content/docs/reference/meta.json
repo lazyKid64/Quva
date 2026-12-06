@@ -1,0 +1,13 @@
+{
+  "title": "Reference",
+  "pages": [
+    "mcp-tools",
+    "smart-contracts",
+    "reason-codes",
+    "indexer-api",
+    "environment-variables",
+    "glossary",
+    "faq",
+    "roadmap"
+  ]
+}

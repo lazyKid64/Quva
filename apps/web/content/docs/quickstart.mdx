@@ -1,0 +1,72 @@
+---
+title: Quickstart
+description: The steps from connecting a wallet to approving your agent's first payment, on the app's real screens.
+---
+
+You need:
+
+- A Base Account, or MetaMask for testing.
+- Test USDC on Base Sepolia. Public faucets give it out, for example Circle's USDC faucet.
+- A key for your agent. Any wallet tool can create one. The vault only needs its public address. The agent key pays gas for `authorize`, so give it a little Base Sepolia ETH. It never holds USDC.
+
+## 1. Connect your wallet
+
+Open the app at `/app`. On **Welcome to Quva**, connect your Base Account. Your passkey signs every rule change.
+
+MetaMask also works, for testing. It is a plain key with no passkey, and it asks you to confirm each transaction separately.
+
+## 2. Create your vault
+
+Fill in **Create your vault**:
+
+| Field | Default in the form | What it sets |
+|---|---|---|
+| Agent address | | Your agent's public address. Never paste a private key here. |
+| Daily cap ($) | `10.00` | The most all tasks together can authorise in one day. |
+| Default approval threshold ($) | `2.00` | Payments above this need your approval. Tasks can only set it lower. |
+| Default max payments per minute | `10` | The speed limit. Tasks can only set it lower. |
+
+Click **Create vault**. The factory deploys your vault, and your wallet becomes its owner. Your agent becomes agent 1.
+
+## 3. Deposit test USDC
+
+Under **Fund your vault**, enter an amount (the form starts at `20.00`) and click **Approve and deposit**. A Base Account confirms the USDC approval and the deposit in one prompt. MetaMask asks twice.
+
+Once the vault has a balance, the app opens the **Live view**.
+
+## 4. Create a task
+
+Open **New task**. The form reads as one sentence: "Let my agent spend up to $ … on … , ask me above $ … , for … hours, at most … payments a minute." **Template: Trip research** fills it with example values.
+
+1. Pick the **Agent**.
+2. Under **Sellers it may pay**, paste a seller URL and click **+ Add seller**. The app fetches the URL without paying and reads the seller's address and price from its `402` answer.
+3. Check the **Expected price per call** for each seller, and the tolerance (10% by default). The form shows the price above which payments are blocked.
+4. Click **Confirm with passkey**.
+
+The budget cannot be above your daily cap. The approval amount and the speed limit cannot be above your defaults. See [Tasks and budgets](/docs/concepts/tasks-and-budgets).
+
+## 5. Connect your agent
+
+Open **Connect agent**:
+
+1. Choose your agent: Claude Desktop, Cursor, or Custom (Node).
+2. Pick the task it works on.
+3. Copy the config and paste it where the page says.
+
+Replace `<your agent key>` with the agent's private key, on the machine that runs the agent. Replace `<your Base Sepolia RPC URL>` with your RPC URL. The app never sees the key.
+
+The guides have the details: [Claude Desktop](/docs/guides/connect-claude-desktop), [Cursor](/docs/guides/connect-cursor), [custom agent](/docs/guides/custom-agent).
+
+## 6. Make the first payment
+
+Ask your agent to fetch a paid URL from one of the task's sellers. It calls `quva_fetch`.
+
+The vault has never paid this seller, so the first payment always needs your approval. The agent gets `waiting_for_owner` with a `requestId`.
+
+## 7. Approve on your phone
+
+The **Live view** shows "Waiting for you" with the amount and seller. Click **Open approval**. The approval page shows the seller, the amount, the task and the time left.
+
+Click **Approve with passkey** before it expires. Requests expire 5 minutes after they are made.
+
+Then tell the agent to try again. It calls `quva_fetch` with the same request, the vault uses your approval, and the payment goes through. It shows in the **Ledger**.

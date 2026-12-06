@@ -1,0 +1,67 @@
+---
+title: Connect Claude Desktop
+description: How to give Claude Desktop a Quva wallet through the quva-mcp server.
+---
+
+## Before you start
+
+- A vault with a task for your agent. See the [Quickstart](/docs/quickstart).
+- The agent's private key. The vault knows only its public address.
+- A Base Sepolia RPC URL.
+- A copy of the Quva repository with Node 22 or later and pnpm.
+
+## 1. Build the server
+
+From the repository root:
+
+```sh
+pnpm install
+pnpm --filter shared build
+pnpm --filter mcp build
+```
+
+This writes the server to `packages/mcp/dist/index.js`.
+
+## 2. Copy the config
+
+In the app, open **Connect agent**, choose **Claude Desktop** and pick the task. The page fills in your vault address and task id.
+
+Paste the config into `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "quva": {
+      "command": "node",
+      "args": ["/absolute/path/to/Quva/packages/mcp/dist/index.js"],
+      "env": {
+        "QUVA_VAULT": "0x...",
+        "QUVA_TASK": "1",
+        "QUVA_AGENT_KEY": "0x...",
+        "QUVA_RPC": "https://...",
+        "QUVA_INDEXER_URL": "http://localhost:42069"
+      }
+    }
+  }
+}
+```
+
+## 3. Fill in the values
+
+| Variable | Value |
+|---|---|
+| `QUVA_VAULT` | Your vault address. |
+| `QUVA_TASK` | The task id this agent works on. |
+| `QUVA_AGENT_KEY` | The agent's private key, a 32-byte `0x` value. Not your owner key. |
+| `QUVA_RPC` | A Base Sepolia RPC URL. |
+| `QUVA_INDEXER_URL` | Optional. The Quva indexer. Needed for `quva_history`. Set it when your RPC limits `eth_getLogs` to a few blocks, as free Alchemy does. |
+
+Change `args` to the absolute path of `packages/mcp/dist/index.js` on your machine.
+
+The server checks these values when it starts. If one is missing or malformed, it exits with a message such as `quva-mcp: QUVA_AGENT_KEY must be a 32-byte 0x private key`.
+
+## 4. Use it
+
+Claude now has the five Quva tools. Ask it to fetch a paid URL from one of the task's sellers, and it calls `quva_fetch`. See [MCP tools](/docs/reference/mcp-tools) for what each tool returns.
+
+The first payment to a new seller waits for your approval. Approve it in the app, then ask Claude to try again.

@@ -1,0 +1,42 @@
+---
+title: Agents and agent keys
+description: What an agent key can and cannot do, and how agents are added and rotated.
+---
+
+## Agents
+
+An agent is a number (`agentId`) with one key, stored in `agentKeyOf[agentId]`. Each task points at one agent. The first agent is created with the vault. Its id is `1`.
+
+## What an agent key can do
+
+An agent key can call two functions, and only for tasks that point at its agent:
+
+| Function | What it does |
+|---|---|
+| `authorize` | Asks the vault to approve one payment. |
+| `authorizeEscrow` | The same, for a pay-on-delivery payment. |
+| `flagDispute(paymentId, evidenceHash)` | Records a dispute flag on one of its task's payments. No money moves. |
+
+A call from any other address reverts with `NotTaskAgent`, so strangers cannot fill your ledger or trip the breaker.
+
+## What an agent key cannot do
+
+- Move USDC. The vault never gives the agent a transfer it can sign.
+- Pay a seller that is not on its task, or pay above the price guard, the budget or the daily cap.
+- Approve its own payments, create or change tasks, change limits, unfreeze, withdraw or refund.
+
+The MCP server has no tools for these either. See [MCP tools](/docs/reference/mcp-tools).
+
+If an agent key leaks, the most anyone can spend is what its tasks allow, at your prices, and only to the sellers you approved. Payments that need approval still wait for you.
+
+## Gas
+
+The agent key sends the `authorize` transaction, so it needs a little Base Sepolia ETH. It never holds USDC.
+
+## Adding an agent
+
+Adding an agent loosens your rules, so it waits 10 minutes: `proposeChange(ADD_AGENT, address)`, then `executeChange` after the delay. In the app, use **Add agent** on the **Rules** page. See [Rules and the 10-minute delay](/docs/concepts/rules-and-delay).
+
+## Rotating a key
+
+`rotateAgent(agentId, newKey)` replaces an agent's key at once. The agent keeps its id, its tasks and their limits. See [Rotate or revoke an agent key](/docs/guides/rotate-or-revoke-agent-key).

@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Quva new task</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6FAF9}
+a{color:#0F766E;text-decoration:none}a:hover{color:#115E59}
+h1,h2,h3{font-family:'JetBrains Mono',ui-monospace,Menlo,monospace}
+.f{font:inherit;font-size:22px;font-weight:600;color:#0F766E;background:#E6F4F1;border:0;border-bottom:2px solid #0F766E;border-radius:6px 6px 0 0;padding:2px 8px;text-align:center}
+</style>
+</helmet>
+<div style="font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; color: #0F1A17; background: #F6FAF9; position: relative; isolation: isolate; min-height: 900px; display: flex; flex-wrap: wrap">
+<canvas ref="{{setBg}}" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: -1"></canvas>
+
+<aside style="flex: 1 1 220px; max-width: 240px; background: #FFFFFF; border-right: 1px solid #E2ECE9; padding: 24px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 10px; color: #0F1A17; padding: 0 8px 20px">
+<svg width="28" height="28" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6 L54 19 V45 L32 58 L10 45 V19 Z" fill="none" stroke="#0F766E" stroke-width="5.5" stroke-linejoin="round"></path><path d="M21 32 C27 23 33 41 39 32 L45 32" fill="none" stroke="#14B8A6" stroke-width="5.5" stroke-linecap="round"></path><circle cx="21" cy="32" r="5" fill="#0F766E"></circle></svg>
+<span style="font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-weight: 700; font-size: 19px">Quva</span>
+</a>
+<a href="LiveView.dc.html" style="padding: 11px 12px; border-radius: 10px; color: #3D4D48; font-size: 15px">Home</a>
+<a href="LiveView.dc.html" style="padding: 11px 12px; border-radius: 10px; color: #3D4D48; font-size: 15px">Live view</a>
+<a href="Ledger.dc.html" style="padding: 11px 12px; border-radius: 10px; color: #3D4D48; font-size: 15px">Ledger</a>
+<a href="NewTask.dc.html" style="padding: 11px 12px; border-radius: 10px; background: #E6F4F1; color: #115E59; font-weight: 600; font-size: 15px">New task</a>
+<a href="Rules.dc.html" style="padding: 11px 12px; border-radius: 10px; color: #3D4D48; font-size: 15px">Rules</a>
+<a href="Connect.dc.html" style="padding: 11px 12px; border-radius: 10px; color: #3D4D48; font-size: 15px">Connect agent</a>
+<a href="Security.dc.html" style="padding: 11px 12px; border-radius: 10px; color: #3D4D48; font-size: 15px">Security</a>
+</aside>
+
+<main style="flex: 999 1 640px; min-width: 0; padding: 40px 32px; box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 28px; align-items: flex-start">
+
+<section style="flex: 1 1 560px; min-width: 0; background: #FFFFFF; border: 1px solid #E2ECE9; border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 28px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-size: 28px">New task</h1>
+<span style="font-size: 14px; color: #5B6B66">Give your agent a budget for one job. When the job ends, the rest is locked again.</span>
+</div>
+
+<div style="font-size: 22px; line-height: 2.1; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px">
+<span>Let my agent spend up to</span>
+<label for="amt" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Budget</label><input id="amt" class="f" value="$5.00" style="width: 96px">
+<span>on</span>
+<label for="nm" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Task name</label><input id="nm" class="f" value="Trip research: Goa" style="width: 280px">
+<span>, ask me above</span>
+<label for="thr" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Approval threshold</label><input id="thr" class="f" value="$2.00" style="width: 96px">
+<span>, until</span>
+<label for="exp" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Expires in</label><input id="exp" class="f" value="2 hours" style="width: 130px">
+<span>.</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 14px; font-weight: 600">Sellers it may pay</span>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<sc-for list="{{sellers}}" as="s" hint-placeholder-count="5">
+<button type="button" style="font: inherit; font-size: 14px; font-weight: 500; padding: 10px 14px; border-radius: 999px; border: 1px solid {{s.border}}; background: {{s.bg}}; color: {{s.fg}}">{{s.label}}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 14px; font-weight: 600">Expected price per call <span style="font-weight: 400; color: #5B6B66">(price guard)</span></span>
+<sc-for list="{{priceRows}}" as="pr" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 12px; font-size: 14px">
+<span style="width: 110px">{{pr.seller}}</span>
+<label for="{{pr.id}}" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">{{pr.seller}} expected price</label>
+<input id="{{pr.id}}" value="{{pr.price}}" style="font: inherit; width: 90px; padding: 8px 10px; border: 1px solid #CFDDD9; border-radius: 8px">
+<span style="font-size: 12px; color: #5B6B66">blocked above {{pr.max}}</span>
+</div>
+</sc-for>
+</div>
+
+<div style="display: flex; gap: 12px; flex-wrap: wrap">
+<button type="button" style="font: inherit; font-size: 15px; font-weight: 600; background: #0F766E; color: #FFFFFF; border: 0; padding: 14px 22px; border-radius: 12px">Confirm with passkey</button>
+<a href="LiveView.dc.html" style="font-size: 15px; font-weight: 600; padding: 14px 18px; border-radius: 12px; border: 1px solid #CFDDD9; color: #0F1A17">Cancel</a>
+</div>
+</section>
+
+<section style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 14px">
+<div style="background: #0F1A17; color: #F6FAF9; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 13px; color: #B8C9C4">Most you can lose if the agent is hacked</span>
+<span style="font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace; font-size: 40px; font-weight: 700">$5.00</span>
+<span style="font-size: 13px; color: #B8C9C4; line-height: 1.5">And only to the 3 sellers you picked. Payments above $2.00 still need your fingerprint.</span>
+</div>
+<div style="background: #FFFFFF; border: 1px solid #E2ECE9; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 10px; font-size: 14px">
+<span style="font-weight: 600">Your hard limits still apply</span>
+<div style="display: flex; justify-content: space-between; color: #3D4D48"><span>Daily maximum</span><span>$10.00</span></div>
+<div style="display: flex; justify-content: space-between; color: #3D4D48"><span>Blocked sellers</span><span>2</span></div>
+<a href="LiveView.dc.html" style="font-weight: 600">Edit rules</a>
+</div>
+</section>
+
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  componentWillUnmount() { if (this.bgStop) this.bgStop(); }
+  bgFn() {
+    if (!this.bgRef) this.bgRef = (el) => { if (this.bgStop) { this.bgStop(); this.bgStop = null; } if (el) this.bgStop = this.ribbon(el); };
+    return this.bgRef;
+  }
+  ribbon(canvas) {
+    const root = canvas.parentElement, ctx = canvas.getContext('2d');
+    if (!root || !ctx) return () => {};
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let w = 0, h = 0, dpr = 1, raf = 0, alive = true, visible = true;
+    let px = -1e5, py = -1e5, mx = -1e5, my = -1e5, shock = { x: 0, y: 0, t: -1 };
+    const ribbons = [
+      { y: 0.30, amp: 0.10, f: 1.1, s: 0.00022, ph: 0.0, rgb: '74,222,128', n: 22, spread: 54 },
+      { y: 0.52, amp: 0.14, f: 0.8, s: 0.00016, ph: 2.1, rgb: '134,239,172', n: 18, spread: 70 },
+      { y: 0.74, amp: 0.09, f: 1.4, s: 0.00026, ph: 4.2, rgb: '52,211,153', n: 20, spread: 44 }
+    ];
+    const wave = (u, t, r) => Math.sin(u * r.f * 6.28 + t * r.s * 1000 / 60 + r.ph) * 0.6
+      + Math.sin(u * r.f * 14.4 - t * r.s * 1.7 * 1000 / 60 + r.ph * 2) * 0.25
+      + Math.sin(u * r.f * 3.1 + t * r.s * 0.6 * 1000 / 60 + r.ph * 0.5) * 0.4;
+    const layout = () => {
+      w = Math.max(1, root.offsetWidth); h = Math.max(1, root.offsetHeight);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    };
+    const draw = (now) => {
+      const t = now / 1000 * 60;
+      mx += (px - mx) * 0.12; my += (py - my) * 0.12;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = '#F6FAF9'; ctx.fillRect(0, 0, w, h);
+      ctx.globalCompositeOperation = 'multiply'; ctx.lineWidth = 1.2;
+      const age = shock.t < 0 ? 1e9 : now - shock.t, ringR = age * 0.7, sFade = Math.max(0, 1 - age / 1400);
+      for (const r of ribbons) {
+        for (let k = 0; k < r.n; k++) {
+          const q = k / (r.n - 1) - 0.5;
+          const a = 0.12 + 0.5 * (1 - Math.abs(q) * 2);
+          ctx.strokeStyle = 'rgba(' + r.rgb + ',' + a.toFixed(3) + ')';
+          ctx.beginPath();
+          for (let x = 0; x <= w + 8; x += 8) {
+            const u = x / w;
+            const c = h * (r.y + r.amp * wave(u, t, r));
+            const width = r.spread * (0.55 + 0.45 * Math.sin(u * 4 + t * 0.006 + r.ph));
+            let y = c + q * width * 2 + Math.sin(u * 9 + k * 0.35 + t * 0.01) * 6 * (1 - Math.abs(q));
+            const dx = x - mx, dy = y - my, d = Math.hypot(dx, dy) + 0.001;
+            if (d < 160) { const f = (1 - d / 160); y += (dy / d) * f * f * 46; }
+            if (sFade > 0) {
+              const sd = Math.hypot(x - shock.x, y - shock.y), band = 1 - Math.abs(sd - ringR) / 70;
+              if (band > 0) y += band * 34 * sFade * ((y - shock.y) >= 0 ? 1 : -1);
+            }
+            if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+      }
+      ctx.globalCompositeOperation = 'source-over';
+    };
+    const loop = (now) => { raf = 0; if (!alive || !visible) return; draw(now); if (!reduced) raf = requestAnimationFrame(loop); };
+    const wake = () => { if (!raf && alive && visible) raf = requestAnimationFrame(loop); };
+    const local = (e) => { const b = root.getBoundingClientRect(), s = root.offsetWidth ? b.width / root.offsetWidth : 1; return [(e.clientX - b.left) / s, (e.clientY - b.top) / s]; };
+    const onMove = (e) => { const p = local(e); px = p[0]; py = p[1]; if (mx < -1e4) { mx = px; my = py; } };
+    const onLeave = () => { px = -1e5; py = -1e5; mx = -1e5; my = -1e5; };
+    const onDown = (e) => { if (e.target && e.target.closest && e.target.closest('a,button')) return; const p = local(e); shock = { x: p[0], y: p[1], t: performance.now() }; };
+    layout(); draw(performance.now()); wake();
+    root.addEventListener('pointermove', onMove); root.addEventListener('pointerleave', onLeave); root.addEventListener('pointerdown', onDown);
+    const ro = new ResizeObserver(() => { layout(); if (reduced) draw(performance.now()); }); ro.observe(root);
+    const io = new IntersectionObserver((en) => { visible = en[0] ? en[0].isIntersecting : true; if (visible) wake(); }); io.observe(root);
+    return () => { alive = false; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); root.removeEventListener('pointermove', onMove); root.removeEventListener('pointerleave', onLeave); root.removeEventListener('pointerdown', onDown); };
+  }
+  renderVals() {
+    const on = { bg: '#0F766E', fg: '#FFFFFF', border: '#0F766E' };
+    const off = { bg: '#FFFFFF', fg: '#3D4D48', border: '#CFDDD9' };
+    const sellers = [['SkyFare', 1], ['StayData', 1], ['ClimaAPI', 1], ['NewsWire', 0], ['MarketAPI', 0], ['+ Add seller', 0]]
+      .map(([label, sel]) => ({ label: sel ? label + '  ✓' : label, ...(sel ? on : off) }));
+const priceRows = [['SkyFare', '$0.80', '$0.88'], ['StayData', '$2.50', '$2.75'], ['ClimaAPI', '$0.10', '$0.11']].map(([seller, price, max], i) => ({ seller, price, max, id: 'pr' + i }));
+    return { setBg: this.bgFn(), sellers, priceRows };
+  }
+}
+</script>
+</body>
+</html>

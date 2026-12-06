@@ -1,0 +1,37 @@
+---
+title: Rotate or revoke an agent key
+description: How to replace an agent's key, and how to stop a key from paying when you have no replacement yet.
+---
+
+## Rotate a key
+
+Rotate when a key may have leaked, or on a schedule.
+
+1. Create a new key for the agent. You need its public address.
+2. In the app, open **Rules**. Under **Agents**, click **Rotate** next to the agent.
+3. Enter the new address and click **Save**. Confirm in your wallet.
+4. Put the new private key in the agent's config (`QUVA_AGENT_KEY`) and restart the agent.
+
+This calls `rotateAgent(agentId, newKey)` and emits `AgentRotated(agentId, oldKey, newKey)`. It is instant. The agent keeps its id, so its tasks and their limits stay the same.
+
+From that block on, the old key cannot call `authorize` or `flagDispute`. Its calls revert with `NotTaskAgent`.
+
+`rotateAgent` reverts with `UnknownAgent` for an agent id that does not exist, and with `InvalidAddress` for the zero address.
+
+## Stop a key without a replacement
+
+There is no function that deletes an agent. To stop a key from paying right away, use one of these. All are instant and owner-only.
+
+| Option | Effect | In the app |
+|---|---|---|
+| `freeze()` | No payment is authorised in any task until you `unfreeze()`. | **Freeze agent** on the **Live view** |
+| `pauseTask(taskId)` | No payment for that task until you `unpauseTask`. | On the contract |
+| `closeTask(taskId)` | Ends the task for good. | On the contract |
+
+Then rotate the key when you have a new one.
+
+Payments the old key already got authorised can still be collected by their sellers until their deadline, at most 10 minutes later. They can only go to the sellers and amounts the vault approved.
+
+## Add a second agent
+
+Adding an agent waits 10 minutes, because it loosens your rules. Under **Agents** on the **Rules** page, enter the address and click **Add agent**. After the delay, execute the change. See [Rules and the 10-minute delay](/docs/concepts/rules-and-delay).

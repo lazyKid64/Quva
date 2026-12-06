@@ -1,0 +1,42 @@
+---
+title: Vaults and ownership
+description: What a vault holds, who owns it, and how ownership moves.
+---
+
+## One vault per owner
+
+A vault is a `QuvaVault` contract that holds your USDC. `QuvaVaultFactory.createVault(firstAgent, cfg)` deploys it as an EIP-1167 clone of one shared implementation and calls `initialize` on it.
+
+- The owner is always the address that called `createVault`. In the app, that is your Base Account (or MetaMask, for testing).
+- `firstAgent` becomes agent 1.
+- `cfg` sets the global limits. See below.
+
+The factory emits `VaultCreated(owner, vault)`. The clone address comes from `CREATE2` with a salt of the owner and a per-owner counter, so one owner can create more than one vault.
+
+## Global limits (`Config`)
+
+| Field | Meaning |
+|---|---|
+| `dailyCap` | The most the vault can authorise in one day, across all tasks. Days are `block.timestamp / 1 days`. |
+| `defaultApprovalThreshold` | The highest approval amount a task may use. |
+| `defaultMaxPerMinute` | The highest speed limit a task may use. |
+| `breakerBlocks` | Must be `3`. `initialize` reverts with `InvalidConfig` otherwise. |
+| `breakerWindow` | Seconds within which 3 blocked attempts trip the breaker. Must not be `0`. The app sets `300`. |
+
+Amounts are USDC with 6 decimals. `1000000` is one dollar.
+
+## What only the owner can do
+
+The owner creates tasks, approves and rejects payments, changes rules, freezes and unfreezes, rotates agent keys, sets pay-on-delivery operators, confirms disputes and withdraws. The full list is on the [Smart contracts](/docs/reference/smart-contracts#owner-functions) page.
+
+## Moving ownership
+
+Ownership moves in two steps: the owner calls `transferOwnership(newOwner)`, then the new owner calls `acceptOwnership()`.
+
+`renounceOwnership()` always reverts with `RenounceDisabled`. A vault without an owner would strand its funds.
+
+## Money in and out
+
+- `deposit(amount)` pulls USDC from the caller with `transferFrom`. Anyone can deposit. Approve the vault on USDC first.
+- `withdraw(amount)` and `withdrawAll()` pay only `owner()`. See [Withdraw funds](/docs/guides/withdraw-funds).
+- The only other way USDC leaves is a payment the vault approved.
