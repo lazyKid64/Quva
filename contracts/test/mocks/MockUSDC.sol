@@ -2,10 +2,11 @@
 pragma solidity ^0.8.24;
 
 import {ERC20} from "@openzeppelin/contracts/token/ERC20/ERC20.sol";
-import {SignatureChecker} from "@openzeppelin/contracts/utils/cryptography/SignatureChecker.sol";
+import {ECDSA} from "@openzeppelin/contracts/utils/cryptography/ECDSA.sol";
+import {IERC1271} from "@openzeppelin/contracts/interfaces/IERC1271.sol";
 
 /// @notice Test USDC: 6 decimals plus EIP-3009 transferWithAuthorization and receiveWithAuthorization,
-///         checked like FiatToken v2.2 (contract signers through ERC-1271 via SignatureChecker).
+///         checked like FiatToken v2.2 (contract signers through ERC-1271, others through ECDSA).
 contract MockUSDC is ERC20 {
     bytes32 public constant TRANSFER_WITH_AUTHORIZATION_TYPEHASH = keccak256(
         "TransferWithAuthorization(address from,address to,uint256 value,uint256 validAfter,uint256 validBefore,bytes32 nonce)"
@@ -105,10 +106,26 @@ contract MockUSDC is ERC20 {
         bytes32 structHash =
             keccak256(abi.encode(typeHash, from, to, value, validAfter, validBefore, nonce));
         bytes32 digest = keccak256(abi.encodePacked("\x19\x01", DOMAIN_SEPARATOR(), structHash));
-        if (!SignatureChecker.isValidSignatureNow(from, digest, signature)) revert InvalidSignature();
+        if (!_isValidSignatureNow(from, digest, signature)) revert InvalidSignature();
 
         _authorizationStates[from][nonce] = true;
         emit AuthorizationUsed(from, nonce);
         _transfer(from, to, value);
+    }
+
+    /// @dev Like FiatToken v2.2's SignatureChecker. OpenZeppelin's SignatureChecker uses MCOPY, which
+    ///      Aevum's Shanghai EVM does not have, so the mock checks signers itself.
+    function _isValidSignatureNow(address signer, bytes32 digest, bytes memory signature)
+        private
+        view
+        returns (bool)
+    {
+        if (signer.code.length == 0) {
+            (address recovered, ECDSA.RecoverError err,) = ECDSA.tryRecover(digest, signature);
+            return err == ECDSA.RecoverError.NoError && recovered == signer;
+        }
+        (bool ok, bytes memory ret) =
+            signer.staticcall(abi.encodeCall(IERC1271.isValidSignature, (digest, signature)));
+        return ok && ret.length >= 32 && abi.decode(ret, (bytes32)) == bytes32(IERC1271.isValidSignature.selector);
     }
 }

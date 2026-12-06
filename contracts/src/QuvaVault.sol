@@ -8,13 +8,11 @@ import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {SafeCast} from "@openzeppelin/contracts/utils/math/SafeCast.sol";
 import {IUSDC} from "./interfaces/IUSDC.sol";
 import {IQuvaVault} from "./interfaces/IQuvaVault.sol";
-import {IAuthCaptureEscrow} from "./interfaces/IAuthCaptureEscrow.sol";
 
 /// @title QuvaVault
-/// @notice A USDC wallet for AI agents. Agents can only ask for a payment to be approved; the vault decides
-///         onchain and, when it approves, makes one exact EIP-3009 authorisation valid through ERC-1271: a
-///         TransferWithAuthorization to the seller (`exact`), or a ReceiveWithAuthorization to the official
-///         commerce-payments collector for a PaymentInfo the vault built itself (`auth-capture`, SPEC 11).
+/// @notice A stablecoin wallet for AI agents (tUSD8 on Aevum). Agents can only ask for a payment to be
+///         approved; the vault decides onchain and, when it approves, makes one exact EIP-3009
+///         TransferWithAuthorization to the seller valid through ERC-1271.
 /// @dev Deployed as an EIP-1167 clone by QuvaVaultFactory. ReentrancyGuard is OpenZeppelin's stateless
 ///      (namespaced-storage) guard, which OpenZeppelin v5.5+ recommends for upgradeable/clone contracts.
 contract QuvaVault is IQuvaVault, Ownable2StepUpgradeable, ReentrancyGuard {
@@ -28,7 +26,6 @@ contract QuvaVault is IQuvaVault, Ownable2StepUpgradeable, ReentrancyGuard {
     uint8 public constant PRICE_ABOVE_QUOTE = 4;
     uint8 public constant OVER_BUDGET = 5;
     uint8 public constant OVER_DAILY_CAP = 6;
-    uint8 public constant OPERATOR_NOT_ALLOWED = 7;
 
     uint8 public constant ESCALATE_OVER_THRESHOLD = 1;
     uint8 public constant ESCALATE_NEW_SELLER = 2;
@@ -36,23 +33,12 @@ contract QuvaVault is IQuvaVault, Ownable2StepUpgradeable, ReentrancyGuard {
 
     uint256 public constant DELAY = 600;
     uint256 public constant MAX_VALIDITY = 10 minutes;
-    uint256 public constant MAX_CAPTURE_WINDOW = 1 hours;
-    /// @dev x402 auth-capture salt binding: salt = keccak256(abi.encode(typehash, receiverAuthorizer, policy, saltNonce)).
-    bytes32 private constant SALT_BINDING_TYPEHASH =
-        keccak256("x402AuthCaptureSaltBinding(address receiverAuthorizer,address policy,uint256 saltNonce)");
     uint256 public constant APPROVAL_TTL = 300;
     uint256 public constant MINUTE = 60;
     uint256 public constant BREAKER_BLOCKS = 3;
     uint256 private constant BPS = 10_000;
     bytes4 private constant ERC1271_MAGIC = 0x1626ba7e;
     bytes4 private constant ERC1271_INVALID = 0xffffffff;
-
-    // ----------------------------------------------------------- immutables
-
-    /// @notice commerce-payments AuthCaptureEscrow and its ERC-3009 collector. Zero disables auth-capture.
-    ///         Immutable in the implementation, so every clone shares them.
-    IAuthCaptureEscrow public immutable authCaptureEscrow;
-    address public immutable erc3009Collector;
 
     // ---------------------------------------------------------------- state
 
@@ -91,16 +77,9 @@ contract QuvaVault is IQuvaVault, Ownable2StepUpgradeable, ReentrancyGuard {
     uint256 private _lastAutoPauseTask;
     uint256 private _lastAutoPauseAt;
 
-    /// @notice The auth-capture operator (x402 captureAuthorizer) each seller may use. Owner-set.
-    mapping(address seller => address) public captureOperator;
-    mapping(bytes32 paymentId => EscrowTerms) public escrowTerms;
-
     // -------------------------------------------------------- construction
 
-    constructor(address escrow_, address collector_) {
-        if ((escrow_ == address(0)) != (collector_ == address(0))) revert InvalidAddress();
-        authCaptureEscrow = IAuthCaptureEscrow(escrow_);
-        erc3009Collector = collector_;
+    constructor() {
         _disableInitializers();
     }
 
@@ -125,43 +104,11 @@ contract QuvaVault is IQuvaVault, Ownable2StepUpgradeable, ReentrancyGuard {
         bytes32 resourceHash,
         uint256 validBefore
     ) external returns (Outcome outcome, uint8 code, bytes32 paymentId, bytes32 requestId) {
-        (outcome, code, requestId) = _decide(taskId, seller, amount, originHash, resourceHash, validBefore, address(0));
+        (outcome, code, requestId) = _decide(taskId, seller, amount, originHash, resourceHash, validBefore);
         if (outcome != Outcome.Authorized) return (outcome, code, bytes32(0), requestId);
 
         paymentId = _authorizePayment(taskId, seller, amount, resourceHash, validBefore);
         approvedDigest[_digest(seller, amount, validBefore, paymentId)] = paymentId;
-    }
-
-    /// @notice `authorize` for the auth-capture scheme (SPEC 11): same checks, in the same order, plus the
-    ///         seller's registered operator. On success the vault builds the PaymentInfo itself (receiver =
-    ///         seller, token = USDC, maxAmount = amount, preApprovalExpiry = validBefore, no fees, salt =
-    ///         paymentId) and approves only a ReceiveWithAuthorization to the official collector for it.
-    function authorizeEscrow(
-        uint256 taskId,
-        address seller,
-        uint256 amount,
-        bytes32 originHash,
-        bytes32 resourceHash,
-        uint256 validBefore,
-        EscrowTerms calldata terms
-    ) external returns (Outcome outcome, uint8 code, bytes32 paymentId, bytes32 requestId) {
-        if (erc3009Collector == address(0)) revert EscrowNotConfigured();
-        if (
-            terms.operator == address(0) || validBefore > terms.authorizationExpiry
-                || terms.authorizationExpiry > block.timestamp + MAX_CAPTURE_WINDOW
-                || terms.authorizationExpiry > terms.refundExpiry
-        ) revert InvalidEscrowTerms();
-        (outcome, code, requestId) = _decide(taskId, seller, amount, originHash, resourceHash, validBefore, terms.operator);
-        if (outcome != Outcome.Authorized) return (outcome, code, bytes32(0), requestId);
-
-        paymentId = _authorizePayment(taskId, seller, amount, resourceHash, validBefore);
-        escrowTerms[paymentId] = terms;
-        IAuthCaptureEscrow.PaymentInfo memory info = paymentInfo(paymentId);
-        bytes32 paymentInfoHash = authCaptureEscrow.getHash(info);
-        // The ERC-3009 nonce is the payer-agnostic PaymentInfo hash (TokenCollector._getHashPayerAgnostic).
-        info.payer = address(0);
-        approvedDigest[_receiveDigest(amount, validBefore, authCaptureEscrow.getHash(info))] = paymentId;
-        emit PaymentEscrowTerms(paymentId, terms.operator, terms.authorizationExpiry, terms.refundExpiry, paymentInfoHash);
     }
 
     /// @notice ERC-1271. Valid only for the digest of an Open payment, before its validBefore.
@@ -176,24 +123,19 @@ contract QuvaVault is IQuvaVault, Ownable2StepUpgradeable, ReentrancyGuard {
 
     // ----------------------------------------------------- settle / release
 
-    /// @notice Anyone: books a collected payment as spent. An auth-capture payment becomes Escrowed (its
-    ///         money sits in the escrow until the operator captures it or the vault reclaims it).
+    /// @notice Anyone: books a collected payment as spent.
     function settle(bytes32 paymentId) external {
         Payment storage payment = payments[paymentId];
         if (payment.status != PaymentStatus.Open) revert PaymentNotOpen();
         if (!_collected(paymentId)) revert NonceNotUsed();
 
+        payment.status = PaymentStatus.Settled;
+
         Task storage task = tasks[payment.taskId];
         task.reserved -= payment.amount;
         task.spent += payment.amount;
         totalReserved -= payment.amount;
-        if (escrowTerms[paymentId].operator == address(0)) {
-            payment.status = PaymentStatus.Settled;
-            emit PaymentSettled(paymentId);
-        } else {
-            payment.status = PaymentStatus.Escrowed;
-            emit PaymentEscrowed(paymentId);
-        }
+        emit PaymentSettled(paymentId);
     }
 
     function release(bytes32 paymentId) external {
@@ -209,40 +151,7 @@ contract QuvaVault is IQuvaVault, Ownable2StepUpgradeable, ReentrancyGuard {
         emit PaymentReleased(paymentId);
     }
 
-    /// @notice Anyone, from the capture deadline: closes an escrowed payment. Pulls back whatever is still
-    ///         held (the escrow only lets the payer, this vault, reclaim) and credits the task budget with
-    ///         everything that came back: reclaimed, voided or refunded. Fully captured means Settled.
-    function reclaim(bytes32 paymentId) external nonReentrant {
-        Payment storage payment = payments[paymentId];
-        if (payment.status != PaymentStatus.Escrowed) revert PaymentNotEscrowed();
-        IAuthCaptureEscrow.PaymentInfo memory info = paymentInfo(paymentId);
-        if (block.timestamp < info.authorizationExpiry) revert NotExpiredYet();
-
-        (, uint120 capturable,) = authCaptureEscrow.paymentState(authCaptureEscrow.getHash(info));
-        if (capturable != 0) authCaptureEscrow.reclaim(info);
-        (,, uint120 kept) = authCaptureEscrow.paymentState(authCaptureEscrow.getHash(info));
-        uint256 returned = payment.amount - kept;
-
-        if (returned == 0) {
-            payment.status = PaymentStatus.Settled;
-            emit PaymentSettled(paymentId);
-            return;
-        }
-        payment.status = PaymentStatus.Returned;
-        tasks[payment.taskId].spent -= returned;
-        dayUsed[payment.dayIndex] -= returned;
-        emit PaymentReclaimed(paymentId, returned);
-    }
-
     // ------------------------------------------------- owner: instant
-
-    /// @notice Sets the auth-capture operator a seller may use (zero removes it). Instant: an operator can
-    ///         only capture to the PaymentInfo receiver (an allowed seller) or return funds to the vault.
-    function setCaptureOperator(address seller, address operator) external onlyOwner {
-        if (seller == address(0)) revert InvalidAddress();
-        captureOperator[seller] = operator;
-        emit CaptureOperatorSet(seller, operator);
-    }
 
     function createTask(TaskParams calldata p) external onlyOwner returns (uint256 taskId) {
         Config storage cfg = config;
@@ -440,7 +349,7 @@ contract QuvaVault is IQuvaVault, Ownable2StepUpgradeable, ReentrancyGuard {
 
     // ------------------------------------------------------------- funds
 
-    /// @notice Pulls USDC from the caller with transferFrom.
+    /// @notice Pulls the token from the caller with transferFrom.
     function deposit(uint256 amount) external nonReentrant {
         emit Deposited(msg.sender, amount);
         usdc.safeTransferFrom(msg.sender, address(this), amount);
@@ -490,16 +399,15 @@ contract QuvaVault is IQuvaVault, Ownable2StepUpgradeable, ReentrancyGuard {
 
     // ----------------------------------------------------------- internal
 
-    /// @dev SPEC 3.4 for both schemes: who may call, then checks 1 to 6, then (auth-capture only) the
-    ///      seller's operator, then approvals. Returns Authorized without creating the payment.
+    /// @dev SPEC 3.4: who may call, then checks 1 to 6, then approvals. Returns Authorized without creating
+    ///      the payment.
     function _decide(
         uint256 taskId,
         address seller,
         uint256 amount,
         bytes32 originHash,
         bytes32 resourceHash,
-        uint256 validBefore,
-        address operator
+        uint256 validBefore
     ) private returns (Outcome, uint8, bytes32) {
         Task storage task = tasks[taskId];
         if (msg.sender != agentKeyOf[task.agentId]) revert NotTaskAgent();
@@ -508,7 +416,6 @@ contract QuvaVault is IQuvaVault, Ownable2StepUpgradeable, ReentrancyGuard {
         }
 
         uint8 code = _blockCode(taskId, task, seller, amount, originHash);
-        if (code == 0 && operator != address(0) && operator != captureOperator[seller]) code = OPERATOR_NOT_ALLOWED;
         if (code != 0) {
             emit PaymentBlocked(taskId, seller, amount, code);
             _runBreaker(taskId, task, seller);
@@ -591,7 +498,7 @@ contract QuvaVault is IQuvaVault, Ownable2StepUpgradeable, ReentrancyGuard {
         emit ApprovalRequested(requestId, taskId, seller, amount, resourceHash, mask, a.expiresAt);
     }
 
-    /// @dev Stores an Open payment and reserves its amount. The caller approves the scheme's digest.
+    /// @dev Stores an Open payment and reserves its amount. The caller approves its digest.
     function _authorizePayment(
         uint256 taskId,
         address seller,
@@ -618,7 +525,7 @@ contract QuvaVault is IQuvaVault, Ownable2StepUpgradeable, ReentrancyGuard {
     }
 
     /// @dev SPEC 3.5: the EIP-3009 TransferWithAuthorization digest from this vault to `seller`,
-    ///      using the type hash and domain separator read from USDC.
+    ///      using the type hash and domain separator read from the token.
     function _digest(address seller, uint256 amount, uint256 validBefore, bytes32 nonce)
         private
         view
@@ -632,48 +539,9 @@ contract QuvaVault is IQuvaVault, Ownable2StepUpgradeable, ReentrancyGuard {
         return keccak256(abi.encodePacked("\x19\x01", usdc.DOMAIN_SEPARATOR(), structHash));
     }
 
-    /// @dev SPEC 11: the EIP-3009 ReceiveWithAuthorization digest from this vault to the official collector,
-    ///      for exactly `amount` (the PaymentInfo maxAmount) until `validBefore` (its preApprovalExpiry).
-    function _receiveDigest(uint256 amount, uint256 validBefore, bytes32 nonce) private view returns (bytes32) {
-        bytes32 structHash = keccak256(
-            abi.encode(
-                usdc.RECEIVE_WITH_AUTHORIZATION_TYPEHASH(), address(this), erc3009Collector, amount, 0, validBefore, nonce
-            )
-        );
-        return keccak256(abi.encodePacked("\x19\x01", usdc.DOMAIN_SEPARATOR(), structHash));
-    }
-
-    /// @notice The PaymentInfo the vault commits to for an auth-capture payment. Nothing in it comes from the
-    ///         seller except the operator (which must be the one the owner registered for that seller), the
-    ///         deadlines (bounded in authorizeEscrow) and the receiverAuthorizer (which only feeds the salt).
-    function paymentInfo(bytes32 paymentId) public view returns (IAuthCaptureEscrow.PaymentInfo memory) {
-        Payment storage p = payments[paymentId];
-        EscrowTerms storage t = escrowTerms[paymentId];
-        uint256 salt = t.receiverAuthorizer == address(0)
-            ? uint256(paymentId)
-            : uint256(keccak256(abi.encode(SALT_BINDING_TYPEHASH, t.receiverAuthorizer, address(0), uint256(paymentId))));
-        return IAuthCaptureEscrow.PaymentInfo({
-            operator: t.operator,
-            payer: address(this),
-            receiver: p.seller,
-            token: address(usdc),
-            maxAmount: SafeCast.toUint120(p.amount),
-            preApprovalExpiry: SafeCast.toUint48(p.validBefore),
-            authorizationExpiry: t.authorizationExpiry,
-            refundExpiry: t.refundExpiry,
-            minFeeBps: 0,
-            maxFeeBps: 0,
-            feeReceiver: address(0),
-            salt: salt
-        });
-    }
-
-    /// @dev Whether the payment's authorisation was used: the USDC nonce for `exact`, the escrow's
-    ///      collected flag for auth-capture.
+    /// @dev Whether the payment's EIP-3009 nonce was used.
     function _collected(bytes32 paymentId) private view returns (bool) {
-        if (escrowTerms[paymentId].operator == address(0)) return usdc.authorizationState(address(this), paymentId);
-        (bool collected,,) = authCaptureEscrow.paymentState(authCaptureEscrow.getHash(paymentInfo(paymentId)));
-        return collected;
+        return usdc.authorizationState(address(this), paymentId);
     }
 
     /// @dev SPEC 3.6: push (now, seller); fire when the last 3 blocks are all within breakerWindow.

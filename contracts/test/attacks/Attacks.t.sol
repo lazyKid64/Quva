@@ -9,7 +9,6 @@ import {QuvaVaultFactory} from "../../src/QuvaVaultFactory.sol";
 import {IQuvaVault} from "../../src/interfaces/IQuvaVault.sol";
 import {MockUSDC} from "../mocks/MockUSDC.sol";
 import {ReentrantUSDC} from "../mocks/ReentrantUSDC.sol";
-import {AuthCaptureEscrow} from "commerce-payments/AuthCaptureEscrow.sol";
 
 /// @notice One test per attack in SPEC section 5.
 contract AttacksTest is BaseTest {
@@ -256,87 +255,4 @@ contract AttacksTest is BaseTest {
         assertFalse(vault.frozen());
     }
 
-    // ------------------------------------------------------- auth-capture (SPEC 11)
-
-    /// @dev Pulls `info` into the escrow as `caller` and expects it to fail, leaving the vault untouched.
-    function _escrowPullFails(address caller, AuthCaptureEscrow.PaymentInfo memory info) internal {
-        uint256 balance = usdc.balanceOf(address(vault));
-        vm.prank(caller);
-        vm.expectRevert();
-        escrow.authorize(info, info.maxAmount, address(collector), hex"01");
-        assertEq(usdc.balanceOf(address(vault)), balance);
-    }
-
-    /// Redirected receiver: the operator (or anyone) rebuilds the approved PaymentInfo with the attacker as
-    /// receiver. The payer-agnostic hash, and so the EIP-3009 nonce, changes, so the vault's signature fails.
-    function test_attack_escrowRedirectedReceiver() public {
-        bytes32 paymentId = _authFirstEscrow(taskId, sellerA, 1e6);
-        AuthCaptureEscrow.PaymentInfo memory info = _info(paymentId);
-        info.receiver = attacker;
-        _escrowPullFails(operator, info);
-
-        // The honest PaymentInfo still works, and captures can only go to the listed seller.
-        _escrowCollect(paymentId);
-        info = _info(paymentId);
-        vm.prank(operator);
-        escrow.capture(info, 1e6, 0, address(0));
-        assertEq(usdc.balanceOf(sellerA), 1e6);
-        assertEq(usdc.balanceOf(attacker), 0);
-    }
-
-    /// Wrong operator: an unregistered operator cannot get an authorisation from the agent (code 7), and
-    /// cannot use the registered operator's authorisation either (the escrow checks the sender, and swapping
-    /// the operator in PaymentInfo changes the nonce).
-    function test_attack_escrowWrongOperator() public {
-        bytes32 paymentId = _authFirstEscrow(taskId, sellerA, 1e6);
-
-        IQuvaVault.EscrowTerms memory t = _terms();
-        t.operator = attacker;
-        Result memory r = _authEscrow(taskId, sellerA, 1e6, t);
-        assertEq(uint8(r.outcome), uint8(IQuvaVault.Outcome.Blocked));
-        assertEq(r.code, vault.OPERATOR_NOT_ALLOWED());
-
-        AuthCaptureEscrow.PaymentInfo memory info = _info(paymentId);
-        _escrowPullFails(attacker, info); // onlySender(operator)
-        info.operator = attacker;
-        _escrowPullFails(attacker, info); // nonce mismatch
-
-        _escrowCollect(paymentId);
-        info = _info(paymentId);
-        vm.prank(attacker);
-        vm.expectRevert();
-        escrow.capture(info, 1e6, 0, address(0));
-        vm.prank(attacker);
-        vm.expectRevert();
-        escrow.void(info);
-    }
-
-    /// Fee injection: the vault commits to zero fees. Raising the fee range or naming a fee receiver changes
-    /// the nonce, and capturing with a fee breaks the committed range.
-    function test_attack_escrowFeeInjection() public {
-        bytes32 paymentId = _authFirstEscrow(taskId, sellerA, 1e6);
-        AuthCaptureEscrow.PaymentInfo memory info = _info(paymentId);
-        info.maxFeeBps = 1000;
-        info.feeReceiver = attacker;
-        _escrowPullFails(operator, info);
-
-        _escrowCollect(paymentId);
-        info = _info(paymentId);
-        vm.prank(operator);
-        vm.expectRevert();
-        escrow.capture(info, 1e6, 0.1e6, attacker);
-        assertEq(usdc.balanceOf(attacker), 0);
-    }
-
-    /// The agent cannot widen the window: the capture deadline is at most an hour away and never before
-    /// validBefore.
-    function test_attack_escrowLongHoldRefused() public {
-        vm.prank(owner);
-        vault.setCaptureOperator(sellerA, operator);
-        IQuvaVault.EscrowTerms memory t = _terms();
-        t.authorizationExpiry = uint48(block.timestamp + 30 days);
-        t.refundExpiry = t.authorizationExpiry;
-        vm.expectRevert(IQuvaVault.InvalidEscrowTerms.selector);
-        _authEscrow(taskId, sellerA, 1e6, t);
-    }
 }

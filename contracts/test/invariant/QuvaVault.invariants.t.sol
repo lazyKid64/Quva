@@ -15,16 +15,11 @@ contract QuvaVaultInvariants is StdInvariant, BaseTest {
         super.setUp();
         address[4] memory sellers = [sellerA, sellerB, sellerC, outsider];
         string[4] memory origins = [ORIGIN_A, ORIGIN_B, ORIGIN_C, "https://outsider.example"];
-        handler = new Handler(vault, usdc, owner, sellers, origins, operator);
+        handler = new Handler(vault, usdc, owner, sellers, origins);
         targetContract(address(handler));
         excludeSender(address(vault));
         excludeSender(address(usdc));
         _createTask();
-        vm.startPrank(owner);
-        for (uint256 i; i < 3; ++i) {
-            vault.setCaptureOperator(sellers[i], operator);
-        }
-        vm.stopPrank();
         // Pay each listed seller once through the handler (request, approve, retry), so sellers are no longer
         // "new" and fuzzed honest attempts can be authorised without an approval round-trip.
         for (uint256 i; i < 3; ++i) {
@@ -105,9 +100,8 @@ contract QuvaVaultInvariants is StdInvariant, BaseTest {
         assertEq(handler.v10EarlyLoosen(), 0);
     }
 
-    /// 11. Every digest with a non-zero approvedDigest entry is a USDC TransferWithAuthorization from the vault
-    ///     to an allowed seller, or (auth-capture) a ReceiveWithAuthorization to the official collector for a
-    ///     PaymentInfo with that seller as receiver, its registered operator and no fees.
+    /// 11. Every digest with a non-zero approvedDigest entry is a token TransferWithAuthorization from the
+    ///     vault to an allowed seller.
     function invariant_11_approvedDigestsAreVaultTransfers() public view {
         assertEq(handler.v11BadDigest(), 0);
         uint256 n = handler.paymentCount();
@@ -117,16 +111,13 @@ contract QuvaVaultInvariants is StdInvariant, BaseTest {
         }
     }
 
-    /// 12. USDC leaves the vault only via an approved authorisation or a withdrawal to owner(). Escrowed money
-    ///     only goes to the PaymentInfo receiver or back to the vault.
+    /// 12. The token leaves the vault only via an approved authorisation or a withdrawal to owner().
     function invariant_12_outflowsOnlyAuthorisedOrToOwner() public view {
         assertEq(handler.v12UnexpectedOutflow(), 0);
         assertEq(
             usdc.balanceOf(address(vault)),
-            handler.initialBalance() + handler.deposited() + handler.returnedFromEscrow() - handler.collected()
-                - handler.withdrawn()
+            handler.initialBalance() + handler.deposited() - handler.collected() - handler.withdrawn()
         );
         assertEq(usdc.balanceOf(owner), handler.withdrawn());
-        assertEq(usdc.balanceOf(handler.thief()), 0);
     }
 }

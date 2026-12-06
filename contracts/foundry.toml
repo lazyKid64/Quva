@@ -3,6 +3,8 @@ src = "src"
 out = "out"
 libs = ["lib"]
 solc_version = "0.8.28"
+# Aevum runs the Shanghai EVM: Cancun opcodes (MCOPY, TSTORE/TLOAD) would deploy, then revert.
+evm_version = "shanghai"
 optimizer = true
 optimizer_runs = 200
 via_ir = false
@@ -15,10 +17,8 @@ runs = 256
 depth = 500
 
 [rpc_endpoints]
-base_sepolia = "${BASE_SEPOLIA_RPC}"
-
-[etherscan]
-base_sepolia = { key = "${BASESCAN_API_KEY}", chain = 84532 }
+aevum = "${AEVUM_RPC}"
+aevum_local = "http://127.0.0.1:8555"
 
 [lint]
 # SPEC 3 is built on time windows (validBefore, expiry, approvals, breaker, delays), so block.timestamp is intended.

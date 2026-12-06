@@ -6,7 +6,7 @@ import {IQuvaVault} from "./interfaces/IQuvaVault.sol";
 import {QuvaVault} from "./QuvaVault.sol";
 
 /// @title QuvaVaultFactory
-/// @notice Deploys QuvaVault clones. The caller (the owner's Base Account) always becomes the vault owner.
+/// @notice Deploys QuvaVault clones. The caller (the owner's wallet) always becomes the vault owner.
 contract QuvaVaultFactory {
     address public immutable usdc;
     address public immutable implementation;

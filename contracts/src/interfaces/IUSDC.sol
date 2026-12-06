@@ -3,13 +3,11 @@ pragma solidity ^0.8.24;
 
 import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
-/// @notice The USDC (FiatToken v2.2) functions Quva uses.
+/// @notice The FiatToken v2.2 functions Quva uses. tUSD8 on Aevum is a FiatToken-style token with them.
 interface IUSDC is IERC20 {
     function DOMAIN_SEPARATOR() external view returns (bytes32);
 
     function TRANSFER_WITH_AUTHORIZATION_TYPEHASH() external view returns (bytes32);
-
-    function RECEIVE_WITH_AUTHORIZATION_TYPEHASH() external view returns (bytes32);
 
     function authorizationState(address authorizer, bytes32 nonce) external view returns (bool);
 

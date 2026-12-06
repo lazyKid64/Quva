@@ -6,7 +6,6 @@ import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 import {QuvaVault} from "../../src/QuvaVault.sol";
 import {IQuvaVault} from "../../src/interfaces/IQuvaVault.sol";
 import {MockUSDC} from "../mocks/MockUSDC.sol";
-import {AuthCaptureEscrow} from "commerce-payments/AuthCaptureEscrow.sol";
 
 /// @notice Drives every agent, owner and anyone function of one vault with bounded random inputs, moves
 ///         time, and records ghost state. Properties that can only be judged at call time (what was true
@@ -16,10 +15,6 @@ contract Handler is Test {
     MockUSDC public immutable usdc;
     address public immutable owner;
     address internal immutable relayer = makeAddr("relayer");
-    AuthCaptureEscrow public immutable escrow;
-    address public immutable collector;
-    address public immutable operator;
-    address public immutable thief = makeAddr("thief");
 
     address[4] internal sellers;
     string[4] internal origins;
@@ -38,9 +33,6 @@ contract Handler is Test {
     uint256 public deposited;
     uint256 public collected;
     uint256 public withdrawn;
-    /// @dev USDC that came back to the vault from the escrow (excess, void, reclaim).
-    uint256 public returnedFromEscrow;
-    mapping(bytes32 paymentId => bool) public isEscrow;
 
     // Violation counters (each must stay 0).
     uint256 public v2DayOverCap;
@@ -63,15 +55,11 @@ contract Handler is Test {
         MockUSDC usdc_,
         address owner_,
         address[4] memory sellers_,
-        string[4] memory origins_,
-        address operator_
+        string[4] memory origins_
     ) {
         vault = vault_;
         usdc = usdc_;
         owner = owner_;
-        escrow = AuthCaptureEscrow(address(vault_.authCaptureEscrow()));
-        collector = vault_.erc3009Collector();
-        operator = operator_;
         sellers = sellers_;
         origins = origins_;
         initialBalance = usdc.balanceOf(address(vault));
@@ -160,9 +148,7 @@ contract Handler is Test {
             amount: bound(amount, 0, (quote * 12) / 10),
             originHash: originSeed % 8 != 0 ? keccak256(bytes(origins[s])) : keccak256("https://evil.example"),
             resourceHash: resources[resourceSeed % 2],
-            validBefore: block.timestamp + bound(validFor, 1, 600),
-            escrow: false,
-            authorizationExpiry: 0
+            validBefore: block.timestamp + bound(validFor, 1, 600)
         });
         calls["authorize"]++;
         _authorize(a);
@@ -198,9 +184,7 @@ contract Handler is Test {
                 amount: bound(amount, 0, cap),
                 originHash: keccak256(bytes(origins[s])),
                 resourceHash: resources[0],
-                validBefore: block.timestamp + 300,
-                escrow: false,
-                authorizationExpiry: 0
+                validBefore: block.timestamp + 300
             })
         );
     }
@@ -217,8 +201,6 @@ contract Handler is Test {
         bytes32 originHash;
         bytes32 resourceHash;
         uint256 validBefore;
-        bool escrow;
-        uint48 authorizationExpiry;
     }
 
     struct Pre {
@@ -242,20 +224,8 @@ contract Handler is Test {
         bytes32 paymentId;
         bytes32 requestId;
         vm.prank(key);
-        if (a.escrow) {
-            IQuvaVault.EscrowTerms memory terms = IQuvaVault.EscrowTerms({
-                operator: operator,
-                authorizationExpiry: a.authorizationExpiry,
-                refundExpiry: a.authorizationExpiry + 1 days,
-                receiverAuthorizer: address(0)
-            });
-            (outcome, code, paymentId, requestId) = vault.authorizeEscrow(
-                a.taskId, a.seller, a.amount, a.originHash, a.resourceHash, a.validBefore, terms
-            );
-        } else {
-            (outcome, code, paymentId, requestId) =
-                vault.authorize(a.taskId, a.seller, a.amount, a.originHash, a.resourceHash, a.validBefore);
-        }
+        (outcome, code, paymentId, requestId) =
+            vault.authorize(a.taskId, a.seller, a.amount, a.originHash, a.resourceHash, a.validBefore);
 
         _checkAgentDidNotChangeRules(pre.rules);
         outcomes[uint8(outcome)]++;
@@ -278,11 +248,8 @@ contract Handler is Test {
         if (vault.dayUsed(block.timestamp / 1 days) > pre.dailyCap) v2DayOverCap++;
 
         if (++timesAuthorized[paymentId] > 1) v4DoubleAuthorized++;
-        bytes32 digest = a.escrow
-            ? _expectedReceiveDigest(_expectedInfo(paymentId, a))
-            : _expectedDigest(a.seller, a.amount, a.validBefore, paymentId);
+        bytes32 digest = _expectedDigest(a.seller, a.amount, a.validBefore, paymentId);
         if (vault.approvedDigest(digest) != paymentId) v11BadDigest++;
-        isEscrow[paymentId] = a.escrow;
         paymentIds.push(paymentId);
         digestOf[paymentId] = digest;
 
@@ -314,9 +281,7 @@ contract Handler is Test {
                 amount: maxAmount,
                 originHash: keccak256(bytes(origins[s])),
                 resourceHash: resourceHash,
-                validBefore: block.timestamp + 300,
-                escrow: false,
-                authorizationExpiry: 0
+                validBefore: block.timestamp + 300
             })
         );
     }
@@ -659,188 +624,11 @@ contract Handler is Test {
         calls["warp"]++;
     }
 
-    // ================================================== auth-capture
-
-    /// @dev Honest pay-on-delivery payments through the seller's registered operator.
-    function payEscrow(uint256 taskSeed, uint256 sellerSeed, uint256 amount, uint256 holdFor) external noLoosening {
-        uint256 taskCount = vault.taskCount();
-        if (taskCount == 0) return;
-        uint256 taskId = bound(taskSeed, 1, taskCount);
-        if (_inactive(taskId)) return;
-        uint256 s = sellerSeed % 3;
-        (,,,,, uint256 threshold,,,,,) = vault.tasks(taskId);
-        uint256 cap = Math.min(vault.taskSeller(taskId, sellers[s]).maxPrice, threshold);
-        if (cap == 0) return;
-        calls["payEscrow"]++;
-        _authorize(
-            AuthArgs({
-                taskId: taskId,
-                seller: sellers[s],
-                amount: bound(amount, 1, cap),
-                originHash: keccak256(bytes(origins[s])),
-                resourceHash: resources[1],
-                validBefore: block.timestamp + 300,
-                escrow: true,
-                authorizationExpiry: uint48(block.timestamp + bound(holdFor, 300, 1 hours))
-            })
-        );
-    }
-
-    /// @dev The operator moves an authorised payment into escrow, sometimes for less than the maximum
-    ///      (the collector then returns the rest to the vault).
-    function escrowPull(uint256 seed, uint256 amount) external noLoosening {
-        bytes32 paymentId = _anyEscrow(seed);
-        if (paymentId == bytes32(0)) return;
-        AuthCaptureEscrow.PaymentInfo memory info = _vaultInfo(paymentId);
-        if (info.maxAmount == 0) return;
-        uint256 before = usdc.balanceOf(address(vault));
-        vm.prank(operator);
-        try escrow.authorize(info, bound(amount, 1, info.maxAmount), collector, hex"01") {
-            collected += before - usdc.balanceOf(address(vault));
-            calls["escrowPull"]++;
-        } catch {}
-    }
-
-    function escrowCapture(uint256 seed, uint256 amount) external noLoosening {
-        bytes32 paymentId = _anyEscrow(seed);
-        if (paymentId == bytes32(0)) return;
-        AuthCaptureEscrow.PaymentInfo memory info = _vaultInfo(paymentId);
-        uint256 balance = usdc.balanceOf(address(vault));
-        vm.prank(operator);
-        try escrow.capture(info, bound(amount, 1, 10e6), 0, address(0)) {
-            calls["escrowCapture"]++;
-        } catch {}
-        if (usdc.balanceOf(address(vault)) != balance) v12UnexpectedOutflow++;
-    }
-
-    function escrowVoid(uint256 seed) external noLoosening {
-        if (seed % 4 != 0) return;
-        bytes32 paymentId = _anyEscrow(seed);
-        if (paymentId == bytes32(0)) return;
-        AuthCaptureEscrow.PaymentInfo memory info = _vaultInfo(paymentId);
-        uint256 before = usdc.balanceOf(address(vault));
-        vm.prank(operator);
-        try escrow.void(info) {
-            returnedFromEscrow += usdc.balanceOf(address(vault)) - before;
-            calls["escrowVoid"]++;
-        } catch {}
-    }
-
-    function reclaim(uint256 seed) external noLoosening {
-        bytes32 paymentId = _anyEscrow(seed);
-        if (paymentId == bytes32(0)) return;
-        uint256 before = usdc.balanceOf(address(vault));
-        try vault.reclaim(paymentId) {
-            returnedFromEscrow += usdc.balanceOf(address(vault)) - before;
-            calls["reclaim"]++;
-        } catch {}
-    }
-
-    /// @dev Tries to pull an approved escrow payment with a changed PaymentInfo (receiver, operator, fees,
-    ///      amount or expiry). Must always fail.
-    function forgeEscrow(uint256 seed, uint256 field) external noLoosening {
-        bytes32 paymentId = _anyEscrow(seed);
-        if (paymentId == bytes32(0)) return;
-        AuthCaptureEscrow.PaymentInfo memory info = _vaultInfo(paymentId);
-        address caller = operator;
-        uint256 f = field % 6;
-        if (f == 0) info.receiver = thief;
-        else if (f == 1) (info.operator, caller) = (thief, thief);
-        else if (f == 2) (info.maxFeeBps, info.feeReceiver) = (1000, thief);
-        else if (f == 3) info.maxAmount += 1;
-        else if (f == 4) info.authorizationExpiry = info.refundExpiry;
-        else caller = thief;
-        uint256 balance = usdc.balanceOf(address(vault));
-        vm.prank(caller);
-        try escrow.authorize(info, info.maxAmount, collector, hex"01") {
-            v12UnexpectedOutflow++;
-        } catch {}
-        if (usdc.balanceOf(address(vault)) != balance) v12UnexpectedOutflow++;
-        calls["forgeEscrow"]++;
-    }
-
-    function _anyEscrow(uint256 seed) internal view returns (bytes32) {
-        uint256 n = paymentIds.length;
-        for (uint256 i; i < n; ++i) {
-            bytes32 paymentId = paymentIds[(seed % n + i) % n];
-            if (isEscrow[paymentId]) return paymentId;
-        }
-        return bytes32(0);
-    }
-
-    /// @dev The PaymentInfo the vault committed to, read back from its storage.
-    function _vaultInfo(bytes32 paymentId) internal view returns (AuthCaptureEscrow.PaymentInfo memory info) {
-        (, address seller, uint256 amount, uint64 validBefore,,) = vault.payments(paymentId);
-        (address op, uint48 authExpiry, uint48 refundExpiry,) = vault.escrowTerms(paymentId);
-        info = _info(op, seller, amount, validBefore, authExpiry, refundExpiry, paymentId);
-    }
-
-    /// @dev The PaymentInfo the handler asked for: registered operator, listed seller, no fees.
-    function _expectedInfo(bytes32 paymentId, AuthArgs memory a)
-        internal
-        view
-        returns (AuthCaptureEscrow.PaymentInfo memory)
-    {
-        return _info(
-            vault.captureOperator(a.seller),
-            a.seller,
-            a.amount,
-            a.validBefore,
-            a.authorizationExpiry,
-            a.authorizationExpiry + 1 days,
-            paymentId
-        );
-    }
-
-    function _info(
-        address op,
-        address seller,
-        uint256 amount,
-        uint256 validBefore,
-        uint48 authExpiry,
-        uint48 refundExpiry,
-        bytes32 paymentId
-    ) internal view returns (AuthCaptureEscrow.PaymentInfo memory) {
-        return AuthCaptureEscrow.PaymentInfo({
-            operator: op,
-            payer: address(vault),
-            receiver: seller,
-            token: address(usdc),
-            maxAmount: uint120(amount),
-            preApprovalExpiry: uint48(validBefore),
-            authorizationExpiry: authExpiry,
-            refundExpiry: refundExpiry,
-            minFeeBps: 0,
-            maxFeeBps: 0,
-            feeReceiver: address(0),
-            salt: uint256(paymentId)
-        });
-    }
-
-    /// @dev A ReceiveWithAuthorization from the vault to the official collector, nonce = payer-agnostic hash.
-    function _expectedReceiveDigest(AuthCaptureEscrow.PaymentInfo memory info) internal view returns (bytes32) {
-        info.payer = address(0);
-        bytes32 structHash = keccak256(
-            abi.encode(
-                usdc.RECEIVE_WITH_AUTHORIZATION_TYPEHASH(),
-                address(vault),
-                collector,
-                uint256(info.maxAmount),
-                0,
-                uint256(info.preApprovalExpiry),
-                escrow.getHash(info)
-            )
-        );
-        return keccak256(abi.encodePacked("\x19\x01", usdc.DOMAIN_SEPARATOR(), structHash));
-    }
-
-    /// @dev Whether an Open payment's authorisation was already used (USDC nonce or escrow collected flag).
+    /// @dev Whether an Open payment's EIP-3009 nonce was already used.
     function usedButOpen(bytes32 paymentId) external view returns (bool) {
         (,,,,, IQuvaVault.PaymentStatus status) = vault.payments(paymentId);
         if (status != IQuvaVault.PaymentStatus.Open) return false;
-        if (!isEscrow[paymentId]) return usdc.authorizationState(address(vault), paymentId);
-        (bool done,,) = escrow.paymentState(escrow.getHash(_vaultInfo(paymentId)));
-        return done;
+        return usdc.authorizationState(address(vault), paymentId);
     }
 
     // ======================================================== views

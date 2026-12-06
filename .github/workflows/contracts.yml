@@ -20,6 +20,9 @@ jobs:
       - name: forge build
         run: forge build
 
+      - name: Shanghai opcode check (Aevum has no Cancun opcodes)
+        run: node ../scripts/check-shanghai.mjs out
+
       - name: forge test (fork test excluded)
         run: forge test --no-match-path "test/fork/*"
 

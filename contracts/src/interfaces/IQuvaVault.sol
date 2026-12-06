@@ -15,9 +15,7 @@ interface IQuvaVault {
         None,
         Open,
         Settled,
-        Released,
-        Escrowed,
-        Returned
+        Released
     }
 
     enum ApprovalStatus {
@@ -103,16 +101,6 @@ interface IQuvaVault {
         PaymentStatus status;
     }
 
-    /// @dev Auth-capture terms of a payment (SPEC 11). operator == address(0) means an `exact` payment.
-    ///      receiverAuthorizer is the x402 `extra.receiverAuthorizer`: it only changes how the salt is derived
-    ///      (x402 salt binding), never where money can go.
-    struct EscrowTerms {
-        address operator;
-        uint48 authorizationExpiry;
-        uint48 refundExpiry;
-        address receiverAuthorizer;
-    }
-
     struct Approval {
         uint256 taskId;
         address seller;
@@ -173,17 +161,6 @@ interface IQuvaVault {
     event PaymentSettled(bytes32 indexed paymentId);
     event PaymentReleased(bytes32 indexed paymentId);
 
-    event CaptureOperatorSet(address indexed seller, address operator);
-    event PaymentEscrowTerms(
-        bytes32 indexed paymentId,
-        address operator,
-        uint48 authorizationExpiry,
-        uint48 refundExpiry,
-        bytes32 paymentInfoHash
-    );
-    event PaymentEscrowed(bytes32 indexed paymentId);
-    event PaymentReclaimed(bytes32 indexed paymentId, uint256 returned);
-
     event AutoPaused(uint256 indexed taskId);
     event SellerAutoBlocked(uint256 indexed taskId, address indexed seller);
     event VaultAutoFrozen();
@@ -235,7 +212,4 @@ interface IQuvaVault {
     error DisputeNotFlagged();
     error DisputeAlreadyConfirmed();
     error RenounceDisabled();
-    error EscrowNotConfigured();
-    error InvalidEscrowTerms();
-    error PaymentNotEscrowed();
 }

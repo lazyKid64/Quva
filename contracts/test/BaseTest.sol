@@ -6,15 +6,11 @@ import {QuvaVault} from "../src/QuvaVault.sol";
 import {QuvaVaultFactory} from "../src/QuvaVaultFactory.sol";
 import {IQuvaVault} from "../src/interfaces/IQuvaVault.sol";
 import {MockUSDC} from "./mocks/MockUSDC.sol";
-import {AuthCaptureEscrow} from "commerce-payments/AuthCaptureEscrow.sol";
-import {ERC3009PaymentCollector} from "commerce-payments/collectors/ERC3009PaymentCollector.sol";
 
-/// @notice Shared setup: a MockUSDC, the real commerce-payments escrow and ERC-3009 collector, the factory,
-///         one vault owned by `owner` with `agent` as agent 1.
+/// @notice Shared setup: a MockUSDC (tUSD8 stand-in), the factory, one vault owned by `owner` with `agent`
+///         as agent 1.
 abstract contract BaseTest is Test {
     MockUSDC internal usdc;
-    AuthCaptureEscrow internal escrow;
-    ERC3009PaymentCollector internal collector;
     QuvaVault internal implementation;
     QuvaVaultFactory internal factory;
     QuvaVault internal vault;
@@ -26,7 +22,6 @@ abstract contract BaseTest is Test {
     address internal sellerA = makeAddr("sellerA");
     address internal sellerB = makeAddr("sellerB");
     address internal sellerC = makeAddr("sellerC");
-    address internal operator = makeAddr("operator");
 
     string internal constant ORIGIN_A = "https://a.example";
     string internal constant ORIGIN_B = "https://b.example";
@@ -49,10 +44,7 @@ abstract contract BaseTest is Test {
     function setUp() public virtual {
         vm.warp(1_700_000_000);
         usdc = new MockUSDC();
-        escrow = new AuthCaptureEscrow();
-        // No Multicall3: only ERC-6492 signatures use it, and the vault's placeholder signature is 1 byte.
-        collector = new ERC3009PaymentCollector(address(escrow), address(0));
-        implementation = new QuvaVault(address(escrow), address(collector));
+        implementation = new QuvaVault();
         factory = new QuvaVaultFactory(address(usdc), address(implementation));
         vm.prank(owner);
         vault = QuvaVault(factory.createVault(agent, _config()));
@@ -176,80 +168,6 @@ abstract contract BaseTest is Test {
             )
         );
         return keccak256(abi.encodePacked("\x19\x01", usdc.DOMAIN_SEPARATOR(), structHash));
-    }
-
-    // ------------------------------------------------------- auth-capture
-
-    function _terms() internal view returns (IQuvaVault.EscrowTerms memory) {
-        return IQuvaVault.EscrowTerms({
-            operator: operator,
-            authorizationExpiry: uint48(block.timestamp + 1 hours),
-            refundExpiry: uint48(block.timestamp + 1 days),
-            receiverAuthorizer: address(0)
-        });
-    }
-
-    function _authEscrow(uint256 taskId, address seller, uint256 amount) internal returns (Result memory r) {
-        return _authEscrow(taskId, seller, amount, _terms());
-    }
-
-    function _authEscrow(uint256 taskId, address seller, uint256 amount, IQuvaVault.EscrowTerms memory terms)
-        internal
-        returns (Result memory r)
-    {
-        vm.prank(agent);
-        (r.outcome, r.code, r.paymentId, r.requestId) = vault.authorizeEscrow(
-            taskId, seller, amount, _originHash(seller), RESOURCE, block.timestamp + 300, terms
-        );
-    }
-
-    /// @dev Registers `operator` for the seller, then authorises (owner approves a first payment).
-    function _authFirstEscrow(uint256 taskId, address seller, uint256 amount) internal returns (bytes32) {
-        vm.prank(owner);
-        vault.setCaptureOperator(seller, operator);
-        Result memory r = _authEscrow(taskId, seller, amount);
-        if (r.outcome == IQuvaVault.Outcome.NeedsApproval) {
-            vm.prank(owner);
-            vault.approve(r.requestId);
-            r = _authEscrow(taskId, seller, amount);
-        }
-        assertEq(uint8(r.outcome), uint8(IQuvaVault.Outcome.Authorized), "not authorized");
-        return r.paymentId;
-    }
-
-    /// @dev The PaymentInfo the vault committed to, rebuilt from public state.
-    function _info(bytes32 paymentId) internal view returns (AuthCaptureEscrow.PaymentInfo memory info) {
-        (, address seller, uint256 amount, uint64 validBefore,,) = vault.payments(paymentId);
-        (address op, uint48 authExpiry, uint48 refundExpiry, address ra) = vault.escrowTerms(paymentId);
-        uint256 salt = ra == address(0) ? uint256(paymentId) : _boundSalt(ra, paymentId);
-        info = AuthCaptureEscrow.PaymentInfo({
-            operator: op,
-            payer: address(vault),
-            receiver: seller,
-            token: address(usdc),
-            maxAmount: uint120(amount),
-            preApprovalExpiry: uint48(validBefore),
-            authorizationExpiry: authExpiry,
-            refundExpiry: refundExpiry,
-            minFeeBps: 0,
-            maxFeeBps: 0,
-            feeReceiver: address(0),
-            salt: salt
-        });
-    }
-
-    /// @dev x402 salt binding with policy = 0 and saltNonce = paymentId.
-    function _boundSalt(address receiverAuthorizer, bytes32 paymentId) internal pure returns (uint256) {
-        bytes32 typeHash =
-            keccak256("x402AuthCaptureSaltBinding(address receiverAuthorizer,address policy,uint256 saltNonce)");
-        return uint256(keccak256(abi.encode(typeHash, receiverAuthorizer, address(0), uint256(paymentId))));
-    }
-
-    /// @dev The operator moves an authorised payment into escrow through the official collector.
-    function _escrowCollect(bytes32 paymentId) internal {
-        AuthCaptureEscrow.PaymentInfo memory info = _info(paymentId);
-        vm.prank(operator);
-        escrow.authorize(info, info.maxAmount, address(collector), hex"01");
     }
 
     function _task(uint256 taskId)

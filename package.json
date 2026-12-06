@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "typecheck": "pnpm -r typecheck",
-    "build": "pnpm -r build"
+    "build": "pnpm -r build",
+    "check:shanghai": "node scripts/check-shanghai.mjs contracts/out"
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",

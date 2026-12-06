@@ -5,19 +5,17 @@ import {Script, console} from "forge-std/Script.sol";
 import {QuvaVault} from "../src/QuvaVault.sol";
 import {QuvaVaultFactory} from "../src/QuvaVaultFactory.sol";
 
-/// Deploys the QuvaVault implementation (with the commerce-payments escrow and ERC-3009 collector it trusts,
-/// see docs/AUTH_CAPTURE.md), then the factory that clones it.
-/// forge script script/Deploy.s.sol --rpc-url base_sepolia --broadcast
+/// Deploys the QuvaVault implementation, then the factory that clones it for the token in TUSD8_ADDRESS.
+/// The sender comes from the command line, so no key is read from .env:
+///   Aevum: forge script script/Deploy.s.sol --rpc-url aevum --account <keystore> --broadcast --legacy
+///   Fork:  forge script script/Deploy.s.sol --rpc-url aevum_local --unlocked --sender <address> --broadcast --legacy
 contract Deploy is Script {
     function run() external {
-        address usdc = vm.envAddress("USDC_ADDRESS");
-        address escrow = vm.envAddress("AUTH_CAPTURE_ESCROW");
-        address collector = vm.envAddress("ERC3009_COLLECTOR");
-        uint256 key = vm.envUint("DEPLOYER_PRIVATE_KEY");
+        address token = vm.envAddress("TUSD8_ADDRESS");
 
-        vm.startBroadcast(key);
-        QuvaVault implementation = new QuvaVault(escrow, collector);
-        QuvaVaultFactory factory = new QuvaVaultFactory(usdc, address(implementation));
+        vm.startBroadcast();
+        QuvaVault implementation = new QuvaVault();
+        QuvaVaultFactory factory = new QuvaVaultFactory(token, address(implementation));
         vm.stopBroadcast();
 
         console.log("implementation", address(implementation));

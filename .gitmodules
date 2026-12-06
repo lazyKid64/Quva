@@ -7,6 +7,3 @@
 [submodule "contracts/lib/openzeppelin-contracts-upgradeable"]
 	path = contracts/lib/openzeppelin-contracts-upgradeable
 	url = https://github.com/OpenZeppelin/openzeppelin-contracts-upgradeable
-[submodule "contracts/lib/commerce-payments"]
-	path = contracts/lib/commerce-payments
-	url = https://github.com/base/commerce-payments
