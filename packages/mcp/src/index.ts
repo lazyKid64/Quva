@@ -2,7 +2,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { isHex } from "viem";
-import { ApprovalStatus } from "../../shared/src/index.js";
+import { addressUrl, ApprovalStatus, identityRegistryAbi } from "../../shared/src/index.js";
 import { loadConfig } from "./config.js";
 import { createChain } from "./chain.js";
 import { quvaFetch } from "./fetch.js";
@@ -75,6 +75,20 @@ server.registerTool(
       ]);
       const state = closed ? "closed" : block.timestamp >= expiry ? "expired" : paused || frozen ? "paused" : "active";
       const result: Record<string, unknown> = { taskId: config.taskId, state, walletFrozen: frozen };
+      if (config.identity) {
+        // The registry records which wallet the agent id belongs to; report whether it is this agent's key.
+        const { registry, agentId } = config.identity;
+        const wallet = await chain.publicClient
+          .readContract({ address: registry, abi: identityRegistryAbi, functionName: "getAgentWallet", args: [agentId] })
+          .catch(() => undefined);
+        result.identity = {
+          standard: "ERC-8004",
+          agentId,
+          agentRegistry: `${chain.network}:${registry}`,
+          verified: wallet?.toLowerCase() === chain.account.address.toLowerCase(),
+          explorer: addressUrl(chain.publicClient.chain!.id, registry),
+        };
+      }
       if (requestId) {
         if (!isHex(requestId) || requestId.length !== 66) throw new Error("requestId must be a 32-byte 0x value");
         const a = await chain.publicClient.readContract({

@@ -1,4 +1,4 @@
-// Deploys Quva to the local Aevum fork and gives the test wallets tUSD8 and tQDAY (SPEC 11).
+// Deploys Quva and the ERC-8004 Identity Registry to the local Aevum fork and gives the test wallets tUSD8 and tQDAY (SPEC 11).
 // Runs only on chain 440050: minting works by impersonating tUSD8's master minter, which anvil allows
 // on a local fork and nowhere else. Nothing here touches Aevum.
 //   pnpm local:setup     (after `pnpm local:chain`; repeat it after restarting the fork)
@@ -54,6 +54,12 @@ execFileSync(
   ["script", "script/Deploy.s.sol", "--rpc-url", "aevum_local", "--unlocked", "--sender", deployer, "--broadcast", "--legacy", "--silent"],
   { cwd: "contracts", stdio: "inherit", env: { ...process.env, TUSD8_ADDRESS: token } },
 );
+// The ERC-8004 reference Identity Registry (SPEC 12).
+execFileSync(
+  "forge",
+  ["script", "script/DeployIdentityRegistry.s.sol", "--rpc-url", "aevum_local", "--unlocked", "--sender", deployer, "--broadcast", "--legacy", "--silent"],
+  { cwd: "contracts", stdio: "inherit" },
+);
 await test.stopImpersonatingAccount({ address: deployer });
 
 type Broadcast = { transactions: { contractName: string; contractAddress: Address }[]; receipts: { blockNumber: string }[] };
@@ -65,6 +71,10 @@ const deployment = {
   factory: addressOf("QuvaVaultFactory"),
   implementation: addressOf("QuvaVault"),
   deployBlock: Number(BigInt(run.receipts[0].blockNumber)),
+  identityRegistry: getAddress(
+    (JSON.parse(readFileSync("contracts/broadcast/DeployIdentityRegistry.s.sol/440050/run-latest.json", "utf8")) as Broadcast)
+      .transactions.find((t) => t.contractName === "ERC1967Proxy")!.contractAddress,
+  ),
 };
 
 // tUSD8 is a FiatToken: its master minter can make any address a minter. On the fork we act as it.
@@ -95,6 +105,7 @@ console.log("\nQuva on the local Aevum fork (chain 440050, http://127.0.0.1:8555
 console.log(`  factory         ${deployment.factory}`);
 console.log(`  implementation  ${deployment.implementation}`);
 console.log(`  deploy block    ${deployment.deployBlock}`);
+console.log(`  ERC-8004        ${deployment.identityRegistry}`);
 for (const address of funded) {
   const balance = await pub.readContract({ address: token, abi: fiat, functionName: "balanceOf", args: [address] });
   const role = roles.find((r) => wallets[r] === address) ?? "you";

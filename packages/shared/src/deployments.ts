@@ -7,4 +7,6 @@ export interface Deployment {
   factory: Address;
   implementation: Address;
   deployBlock: number;
+  /** The ERC-8004 Identity Registry (SPEC 12), once deployed. */
+  identityRegistry?: Address;
 }

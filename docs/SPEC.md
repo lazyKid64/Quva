@@ -257,6 +257,7 @@ The vault exposes public view getters for:
   - `QUVA_VAULT`, `QUVA_TASK`, `QUVA_AGENT_KEY`, `QUVA_RPC`.
   - `QUVA_CHAIN` (`aevum` or `local`, default `aevum`).
   - `QUVA_INDEXER_URL` (optional, for history).
+  - `QUVA_IDENTITY_REGISTRY` and `QUVA_AGENT_ID` (optional, the agent's ERC-8004 identity for `quva_status`).
 - Tools. Descriptions are fixed strings, and fetched content is never placed in them.
 
 | Tool | What it does |
@@ -348,7 +349,8 @@ A self-hosted x402 v2 facilitator built from the installed x402 packages, regist
 ## 12. Agent identity (ERC-8004)
 
 - The agent gets an ERC-8004 identity in an Identity Registry on Aevum: QDay's registry if QDay publishes its address, otherwise the reference ERC-8004 Identity Registry deployed by Quva. Read the registry's source before calling it. The address comes from `.env` (`ERC8004_REGISTRY`).
-- A script registers the agent key and records its agent id. The registration's metadata names Quva, the vault and the task.
+- QDay publishes no registry on Aevum (checked 2026-12-06), so Quva deploys the reference `IdentityRegistryUpgradeable` (erc-8004/erc-8004-contracts, unmodified, in `contracts/src/erc8004/`) behind a UUPS proxy with `script/DeployIdentityRegistry.s.sol`. It is compiled against OpenZeppelin 5.4.0 (the version it targets), pinned for that folder by remapping, because OpenZeppelin 5.7's `Strings` imports `Bytes`, which uses MCOPY.
+- `scripts/erc8004/register.ts` registers the agent key in one transaction and prints its agent id. The registration file (an onchain `data:` URI) and the metadata (`quvaVault`, `quvaTask`) name Quva, the vault and the task.
 - The Connect page and Live view show the agent's ERC-8004 id with an explorer link, and `quva_status` returns it.
 - The vault's rules do not depend on the registry.
 

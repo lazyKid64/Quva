@@ -22,7 +22,7 @@ export const tools = {
   },
   quva_status: {
     description:
-      "This task's state (active, paused, closed or expired), and the status of one approval request if a requestId is given.",
+      "This task's state (active, paused, closed or expired), the agent's ERC-8004 identity, and the status of one approval request if a requestId is given.",
     inputSchema: { requestId: z.string().optional().describe("requestId returned by quva_fetch") },
   },
   quva_flag_dispute: {
