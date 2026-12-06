@@ -9,7 +9,8 @@ const grotesk = Space_Grotesk({ subsets: ["latin"], weight: ["700"], variable: "
 export const metadata: Metadata = {
   title: "Quva",
   description: "Spending limits for AI agents, enforced onchain.",
-  icons: { icon: "/quva-logo.svg" },
+  // Bump ?v= when the logo changes: browsers cache favicons by URL.
+  icons: { icon: "/quva-logo.svg?v=2" },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
