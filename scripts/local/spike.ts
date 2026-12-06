@@ -1,7 +1,7 @@
 // One x402 exact payment from a Quva vault on the local Aevum fork, through services/facilitator (SPEC 9.1).
 // Owner makes a vault and a task; the agent asks to pay a new seller, the owner approves, the agent asks again;
-// the facilitator verifies and settles the vault's ERC-1271 TransferWithAuthorization; settle() books it.
-//   pnpm local:chain, pnpm local:setup, then QUVA_CHAIN=local FACILITATOR_KEY=<anvil key 3> facilitator, then:
+// the seller's 402 is paid, the facilitator verifies and settles the vault's ERC-1271 TransferWithAuthorization; settle() books it.
+//   pnpm local:chain, pnpm local:setup, the facilitator and the sellers (QUVA_CHAIN=local in .env), then:
 //   node scripts/local/spike.ts
 import { readFileSync } from "node:fs";
 import {
@@ -15,12 +15,12 @@ import {
   type Hex,
 } from "viem";
 import { mnemonicToAccount } from "viem/accounts";
+import { decodePaymentRequiredHeader, encodePaymentSignatureHeader } from "@x402/core/http";
 import { aevumLocal } from "../../packages/shared/src/chains.ts";
 import { quvaVaultAbi } from "../../packages/shared/src/abis/QuvaVault.ts";
 import { quvaVaultFactoryAbi } from "../../packages/shared/src/abis/QuvaVaultFactory.ts";
 import { usdcAbi } from "../../packages/shared/src/abis/IUSDC.ts";
 
-const facilitatorUrl = process.env.FACILITATOR_URL || "http://localhost:4022";
 const d = JSON.parse(readFileSync("packages/shared/deployments/aevum-local.json", "utf8")) as {
   usdc: Address;
   factory: Address;
@@ -106,20 +106,15 @@ if (!authorized) throw new Error(`expected PaymentAuthorized, got ${second.event
 const paymentId = (authorized.args as { paymentId: Hex }).paymentId;
 console.log(`authorized ${paymentId}`);
 
-// 3. What the seller's 402 asks for, and the vault's payment against it.
-const requirements = {
-  scheme: "exact",
-  network: `eip155:${aevumLocal.id}`,
-  asset: d.usdc,
-  amount: amount.toString(),
-  payTo: seller,
-  maxTimeoutSeconds: 300,
-  extra: { name: "tUSD8", version: "2" },
-};
-const paymentPayload = {
+// 3. The seller's 402, and the vault's payment against it.
+const unpaid = await fetch(url);
+const required = decodePaymentRequiredHeader(unpaid.headers.get("PAYMENT-REQUIRED") ?? "");
+const accepted = required.accepts[0];
+console.log(`402 ${accepted.amount} of ${accepted.asset} to ${accepted.payTo} on ${accepted.network}`);
+const payment = encodePaymentSignatureHeader({
   x402Version: 2,
-  resource: { url },
-  accepted: requirements,
+  resource: required.resource,
+  accepted,
   payload: {
     authorization: {
       from: v.address,
@@ -131,16 +126,10 @@ const paymentPayload = {
     },
     signature: "0x01", // ERC-1271: the vault checks the digest and ignores these bytes.
   },
-};
+});
 const sellerBefore = await tusd8(seller);
-for (const step of ["verify", "settle"]) {
-  const res = await fetch(`${facilitatorUrl}/${step}`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ x402Version: 2, paymentPayload, paymentRequirements: requirements }),
-  });
-  console.log(step, res.status, await res.text());
-}
+const res = await fetch(url, { headers: { "PAYMENT-SIGNATURE": payment } });
+console.log(res.status, await res.text());
 
 // 4. Book it.
 await send(await agent.writeContract({ ...v, functionName: "settle", args: [paymentId], type: "legacy" }));

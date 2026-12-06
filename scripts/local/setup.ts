@@ -38,7 +38,7 @@ if ((await pub.getChainId()) !== aevumLocal.id) {
 
 // anvil's public test mnemonic: keys everyone knows, so they are only ever used on this local fork.
 const MNEMONIC = "test test test test test test test test test test test junk";
-const roles = ["owner", "agent", "keeper", "facilitator", "sellerClima", "sellerStay", "sellerSky"] as const;
+const roles = ["owner", "agent", "keeper", "facilitator", "sellerClima", "sellerStay", "sellerSky", "attacker"] as const;
 const wallets = Object.fromEntries(
   roles.map((role, i) => [role, mnemonicToAccount(MNEMONIC, { addressIndex: i }).address]),
 ) as Record<(typeof roles)[number], Address>;

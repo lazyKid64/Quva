@@ -1,7 +1,7 @@
 import { paid } from "../../../lib/paid";
 
 // Test data only.
-export const GET = paid("$0.80", "SELLER_SKY_PAYTO", "SkyFare fares", () => ({
+export const GET = paid("0.20", "SELLER_SKY_PAYTO", "SkyFare fares", () => ({
   source: "SkyFare",
   route: "LHR-LIS",
   fares: [
