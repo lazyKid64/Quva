@@ -78,7 +78,7 @@ function Rules({ vault }: { vault: Address }) {
           onExecute={() => call("executeChange", [BigInt(c.changeId)])} />
       ))}
 
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(460px,100%),1fr))] items-start gap-5">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(460px,100%),1fr))] items-stretch gap-5">
         <Card>
           <h2 className="m-0 text-[17px] font-bold">Hard limits</h2>
           <LimitRow name="Daily cap" note="Across all tasks, per day" value={dailyCap !== undefined ? fmt(dailyCap) : "…"} unit="tUSD8" onSave={(v) => setLimit("cap", v)} busy={tx.pending} />
@@ -99,14 +99,14 @@ function Rules({ vault }: { vault: Address }) {
           <span className="text-[13px] text-ink-2">A cap is not a price. Payments above a seller&apos;s expected price are blocked, even under your limits.</span>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[380px] border-collapse text-[13px]">
-              <thead><tr className="text-left text-xs text-sub"><th className="py-2 font-semibold">Seller</th><th className="py-2 font-semibold">Task</th><th className="py-2 font-semibold">Expected</th><th className="py-2 font-semibold">Tolerance</th><th className="py-2 font-semibold">State</th></tr></thead>
+              <thead><tr className="text-left text-xs text-sub"><th className="py-2 pr-3 font-semibold">Seller</th><th className="py-2 pr-3 font-semibold">Task</th><th className="py-2 pr-3 font-semibold">Expected</th><th className="py-2 pr-3 font-semibold">Tolerance</th><th className="py-2 font-semibold">State</th></tr></thead>
               <tbody>
                 {active.flatMap((t) => t.sellers.map((s) => (
                   <tr key={`${t.id}-${s.seller}`} className="border-t border-line-3">
-                    <td className="py-2.5 font-semibold">{sellerLabel(s)}</td>
-                    <td className="py-2.5">{t.name}</td>
-                    <td className="py-2.5">{fmt(s.maxPrice)}</td>
-                    <td className="py-2.5">+{s.tolBps / 100}%</td>
+                    <td className="py-2.5 pr-3 font-semibold">{sellerLabel(s)}</td>
+                    <td className="py-2.5 pr-3">{t.name}</td>
+                    <td className="whitespace-nowrap py-2.5 pr-3">{fmt(s.maxPrice)}</td>
+                    <td className="py-2.5 pr-3">+{s.tolBps / 100}%</td>
                     <td className="py-2.5">{s.allowed ? "allowed" : s.autoBlocked ? "auto-blocked" : "removed"}</td>
                   </tr>
                 )))}
