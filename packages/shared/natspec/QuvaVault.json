@@ -2,20 +2,11 @@
   "userdoc": {
     "kind": "user",
     "methods": {
-      "authCaptureEscrow()": {
-        "notice": "commerce-payments AuthCaptureEscrow and its ERC-3009 collector. Zero disables auth-capture.         Immutable in the implementation, so every clone shares them."
-      },
       "authorize(uint256,address,uint256,bytes32,bytes32,uint256)": {
         "notice": "The only agent payment function. Never reverts for rule failures; see SPEC 3.4."
       },
-      "authorizeEscrow(uint256,address,uint256,bytes32,bytes32,uint256,(address,uint48,uint48,address))": {
-        "notice": "`authorize` for the auth-capture scheme (SPEC 11): same checks, in the same order, plus the         seller's registered operator. On success the vault builds the PaymentInfo itself (receiver =         seller, token = USDC, maxAmount = amount, preApprovalExpiry = validBefore, no fees, salt =         paymentId) and approves only a ReceiveWithAuthorization to the official collector for it."
-      },
-      "captureOperator(address)": {
-        "notice": "The auth-capture operator (x402 captureAuthorizer) each seller may use. Owner-set."
-      },
       "deposit(uint256)": {
-        "notice": "Pulls USDC from the caller with transferFrom."
+        "notice": "Pulls the token from the caller with transferFrom."
       },
       "executeChange(uint256)": {
         "notice": "Anyone can apply a proposed change once its delay has passed."
@@ -29,23 +20,14 @@
       "lowerTask(uint256,uint256,uint256,uint256)": {
         "notice": "Lowers a task's limits. Each value must be <= the current one and at least one must drop."
       },
-      "paymentInfo(bytes32)": {
-        "notice": "The PaymentInfo the vault commits to for an auth-capture payment. Nothing in it comes from the         seller except the operator (which must be the one the owner registered for that seller), the         deadlines (bounded in authorizeEscrow) and the receiverAuthorizer (which only feeds the salt)."
-      },
       "reallowTaskSeller(uint256,address)": {
         "notice": "Re-allows a seller that the breaker auto-blocked. Removed sellers cannot come back."
-      },
-      "reclaim(bytes32)": {
-        "notice": "Anyone, from the capture deadline: closes an escrowed payment. Pulls back whatever is still         held (the escrow only lets the payer, this vault, reclaim) and credits the task budget with         everything that came back: reclaimed, voided or refunded. Fully captured means Settled."
       },
       "renounceOwnership()": {
         "notice": "Ownership can only move through the two-step transfer; renouncing would strand the funds."
       },
-      "setCaptureOperator(address,address)": {
-        "notice": "Sets the auth-capture operator a seller may use (zero removes it). Instant: an operator can         only capture to the PaymentInfo receiver (an allowed seller) or return funds to the vault."
-      },
       "settle(bytes32)": {
-        "notice": "Anyone: books a collected payment as spent. An auth-capture payment becomes Escrowed (its         money sits in the escrow until the operator captures it or the vault reclaims it)."
+        "notice": "Anyone: books a collected payment as spent."
       },
       "withdraw(uint256)": {
         "notice": "Pays owner() only, and never more than the unreserved balance."

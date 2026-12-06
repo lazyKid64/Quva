@@ -6,6 +6,7 @@ contracts/cache
 dist
 .ponder
 contracts/broadcast
+packages/shared/deployments/aevum-local.json
 *.tsbuildinfo
 next-env.d.ts
 

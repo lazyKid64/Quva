@@ -5,7 +5,9 @@
   "scripts": {
     "typecheck": "pnpm -r typecheck",
     "build": "pnpm -r build",
-    "check:shanghai": "node scripts/check-shanghai.mjs contracts/out"
+    "check:shanghai": "node scripts/check-shanghai.mjs contracts/out",
+    "local:chain": "node scripts/local/chain.ts",
+    "local:setup": "node scripts/local/setup.ts"
   },
   "devDependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",

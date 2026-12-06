@@ -15,19 +15,6 @@ export const usdcAbi = [
   },
   {
     "type": "function",
-    "name": "RECEIVE_WITH_AUTHORIZATION_TYPEHASH",
-    "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
     "name": "TRANSFER_WITH_AUTHORIZATION_TYPEHASH",
     "inputs": [],
     "outputs": [

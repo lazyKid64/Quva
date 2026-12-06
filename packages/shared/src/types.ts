@@ -4,7 +4,7 @@ import type { Address, Hex } from "viem";
 export const Outcome = { Authorized: 0, NeedsApproval: 1, Blocked: 2 } as const;
 export type Outcome = (typeof Outcome)[keyof typeof Outcome];
 
-export const PaymentStatus = { None: 0, Open: 1, Settled: 2, Released: 3, Escrowed: 4, Returned: 5 } as const;
+export const PaymentStatus = { None: 0, Open: 1, Settled: 2, Released: 3 } as const;
 export type PaymentStatus = (typeof PaymentStatus)[keyof typeof PaymentStatus];
 
 export const ApprovalStatus = { None: 0, Pending: 1, Granted: 2, Used: 3, Rejected: 4 } as const;

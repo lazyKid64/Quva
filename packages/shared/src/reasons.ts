@@ -7,7 +7,6 @@ export const BLOCK_CODES = {
   4: "PRICE_ABOVE_QUOTE",
   5: "OVER_BUDGET",
   6: "OVER_DAILY_CAP",
-  7: "OPERATOR_NOT_ALLOWED",
 } as const;
 
 export type BlockCode = keyof typeof BLOCK_CODES;
@@ -20,7 +19,6 @@ export const BLOCK_REASONS: Record<BlockCode, string> = {
   4: "The price is above what you expect for this seller.",
   5: "Not enough budget left for this task.",
   6: "This would go over today's limit.",
-  7: "This seller's pay-on-delivery operator isn't the one you set.",
 };
 
 export const ESCALATION_BITS = {

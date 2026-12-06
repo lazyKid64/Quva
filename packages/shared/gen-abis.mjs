@@ -1,4 +1,4 @@
-// Copies the QuvaVault, QuvaVaultFactory, IUSDC and IAuthCaptureEscrow ABIs from contracts/out into src/abis/*.ts.
+// Copies the QuvaVault, QuvaVaultFactory and IUSDC ABIs from contracts/out into src/abis/*.ts.
 // Also writes each contract's NatSpec (userdoc and devdoc) to natspec/*.json for the docs.
 // Run `forge build` in contracts/ first.
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
@@ -14,7 +14,6 @@ const contracts = [
   ["QuvaVault.sol/QuvaVault.json", "quvaVaultAbi", "QuvaVault"],
   ["QuvaVaultFactory.sol/QuvaVaultFactory.json", "quvaVaultFactoryAbi", "QuvaVaultFactory"],
   ["IUSDC.sol/IUSDC.json", "usdcAbi", "IUSDC"],
-  ["IAuthCaptureEscrow.sol/IAuthCaptureEscrow.json", "authCaptureEscrowAbi", "IAuthCaptureEscrow"],
 ];
 
 for (const [artifact, name, file] of contracts) {

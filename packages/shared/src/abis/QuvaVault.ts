@@ -2,18 +2,7 @@
 export const quvaVaultAbi = [
   {
     "type": "constructor",
-    "inputs": [
-      {
-        "name": "escrow_",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
-        "name": "collector_",
-        "type": "address",
-        "internalType": "address"
-      }
-    ],
+    "inputs": [],
     "stateMutability": "nonpayable"
   },
   {
@@ -109,19 +98,6 @@ export const quvaVaultAbi = [
   },
   {
     "type": "function",
-    "name": "MAX_CAPTURE_WINDOW",
-    "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint256",
-        "internalType": "uint256"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
     "name": "MAX_VALIDITY",
     "inputs": [],
     "outputs": [
@@ -142,19 +118,6 @@ export const quvaVaultAbi = [
         "name": "",
         "type": "uint256",
         "internalType": "uint256"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "OPERATOR_NOT_ALLOWED",
-    "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "uint8",
-        "internalType": "uint8"
       }
     ],
     "stateMutability": "view"
@@ -354,19 +317,6 @@ export const quvaVaultAbi = [
   },
   {
     "type": "function",
-    "name": "authCaptureEscrow",
-    "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "address",
-        "internalType": "contract IAuthCaptureEscrow"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
     "name": "authorize",
     "inputs": [
       {
@@ -398,92 +348,6 @@ export const quvaVaultAbi = [
         "name": "validBefore",
         "type": "uint256",
         "internalType": "uint256"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "outcome",
-        "type": "uint8",
-        "internalType": "enum IQuvaVault.Outcome"
-      },
-      {
-        "name": "code",
-        "type": "uint8",
-        "internalType": "uint8"
-      },
-      {
-        "name": "paymentId",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      },
-      {
-        "name": "requestId",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "authorizeEscrow",
-    "inputs": [
-      {
-        "name": "taskId",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "seller",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
-        "name": "amount",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "originHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      },
-      {
-        "name": "resourceHash",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      },
-      {
-        "name": "validBefore",
-        "type": "uint256",
-        "internalType": "uint256"
-      },
-      {
-        "name": "terms",
-        "type": "tuple",
-        "internalType": "struct IQuvaVault.EscrowTerms",
-        "components": [
-          {
-            "name": "operator",
-            "type": "address",
-            "internalType": "address"
-          },
-          {
-            "name": "authorizationExpiry",
-            "type": "uint48",
-            "internalType": "uint48"
-          },
-          {
-            "name": "refundExpiry",
-            "type": "uint48",
-            "internalType": "uint48"
-          },
-          {
-            "name": "receiverAuthorizer",
-            "type": "address",
-            "internalType": "address"
-          }
-        ]
       }
     ],
     "outputs": [
@@ -554,25 +418,6 @@ export const quvaVaultAbi = [
     ],
     "outputs": [],
     "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "captureOperator",
-    "inputs": [
-      {
-        "name": "seller",
-        "type": "address",
-        "internalType": "address"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "address",
-        "internalType": "address"
-      }
-    ],
-    "stateMutability": "view"
   },
   {
     "type": "function",
@@ -806,53 +651,6 @@ export const quvaVaultAbi = [
     ],
     "outputs": [],
     "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
-    "name": "erc3009Collector",
-    "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "address",
-        "internalType": "address"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "escrowTerms",
-    "inputs": [
-      {
-        "name": "paymentId",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "operator",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
-        "name": "authorizationExpiry",
-        "type": "uint48",
-        "internalType": "uint48"
-      },
-      {
-        "name": "refundExpiry",
-        "type": "uint48",
-        "internalType": "uint48"
-      },
-      {
-        "name": "receiverAuthorizer",
-        "type": "address",
-        "internalType": "address"
-      }
-    ],
-    "stateMutability": "view"
   },
   {
     "type": "function",
@@ -1095,87 +893,6 @@ export const quvaVaultAbi = [
   },
   {
     "type": "function",
-    "name": "paymentInfo",
-    "inputs": [
-      {
-        "name": "paymentId",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "outputs": [
-      {
-        "name": "",
-        "type": "tuple",
-        "internalType": "struct IAuthCaptureEscrow.PaymentInfo",
-        "components": [
-          {
-            "name": "operator",
-            "type": "address",
-            "internalType": "address"
-          },
-          {
-            "name": "payer",
-            "type": "address",
-            "internalType": "address"
-          },
-          {
-            "name": "receiver",
-            "type": "address",
-            "internalType": "address"
-          },
-          {
-            "name": "token",
-            "type": "address",
-            "internalType": "address"
-          },
-          {
-            "name": "maxAmount",
-            "type": "uint120",
-            "internalType": "uint120"
-          },
-          {
-            "name": "preApprovalExpiry",
-            "type": "uint48",
-            "internalType": "uint48"
-          },
-          {
-            "name": "authorizationExpiry",
-            "type": "uint48",
-            "internalType": "uint48"
-          },
-          {
-            "name": "refundExpiry",
-            "type": "uint48",
-            "internalType": "uint48"
-          },
-          {
-            "name": "minFeeBps",
-            "type": "uint16",
-            "internalType": "uint16"
-          },
-          {
-            "name": "maxFeeBps",
-            "type": "uint16",
-            "internalType": "uint16"
-          },
-          {
-            "name": "feeReceiver",
-            "type": "address",
-            "internalType": "address"
-          },
-          {
-            "name": "salt",
-            "type": "uint256",
-            "internalType": "uint256"
-          }
-        ]
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
     "name": "payments",
     "inputs": [
       {
@@ -1275,19 +992,6 @@ export const quvaVaultAbi = [
   },
   {
     "type": "function",
-    "name": "reclaim",
-    "inputs": [
-      {
-        "name": "paymentId",
-        "type": "bytes32",
-        "internalType": "bytes32"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
-  },
-  {
-    "type": "function",
     "name": "reject",
     "inputs": [
       {
@@ -1373,24 +1077,6 @@ export const quvaVaultAbi = [
       }
     ],
     "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "setCaptureOperator",
-    "inputs": [
-      {
-        "name": "seller",
-        "type": "address",
-        "internalType": "address"
-      },
-      {
-        "name": "operator",
-        "type": "address",
-        "internalType": "address"
-      }
-    ],
-    "outputs": [],
-    "stateMutability": "nonpayable"
   },
   {
     "type": "function",
@@ -1785,25 +1471,6 @@ export const quvaVaultAbi = [
   },
   {
     "type": "event",
-    "name": "CaptureOperatorSet",
-    "inputs": [
-      {
-        "name": "seller",
-        "type": "address",
-        "indexed": true,
-        "internalType": "address"
-      },
-      {
-        "name": "operator",
-        "type": "address",
-        "indexed": false,
-        "internalType": "address"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
     "name": "ChangeCancelled",
     "inputs": [
       {
@@ -2043,75 +1710,6 @@ export const quvaVaultAbi = [
         "type": "uint8",
         "indexed": false,
         "internalType": "uint8"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
-    "name": "PaymentEscrowTerms",
-    "inputs": [
-      {
-        "name": "paymentId",
-        "type": "bytes32",
-        "indexed": true,
-        "internalType": "bytes32"
-      },
-      {
-        "name": "operator",
-        "type": "address",
-        "indexed": false,
-        "internalType": "address"
-      },
-      {
-        "name": "authorizationExpiry",
-        "type": "uint48",
-        "indexed": false,
-        "internalType": "uint48"
-      },
-      {
-        "name": "refundExpiry",
-        "type": "uint48",
-        "indexed": false,
-        "internalType": "uint48"
-      },
-      {
-        "name": "paymentInfoHash",
-        "type": "bytes32",
-        "indexed": false,
-        "internalType": "bytes32"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
-    "name": "PaymentEscrowed",
-    "inputs": [
-      {
-        "name": "paymentId",
-        "type": "bytes32",
-        "indexed": true,
-        "internalType": "bytes32"
-      }
-    ],
-    "anonymous": false
-  },
-  {
-    "type": "event",
-    "name": "PaymentReclaimed",
-    "inputs": [
-      {
-        "name": "paymentId",
-        "type": "bytes32",
-        "indexed": true,
-        "internalType": "bytes32"
-      },
-      {
-        "name": "returned",
-        "type": "uint256",
-        "indexed": false,
-        "internalType": "uint256"
       }
     ],
     "anonymous": false
@@ -2496,11 +2094,6 @@ export const quvaVaultAbi = [
   },
   {
     "type": "error",
-    "name": "EscrowNotConfigured",
-    "inputs": []
-  },
-  {
-    "type": "error",
     "name": "InsufficientFreeBalance",
     "inputs": []
   },
@@ -2512,11 +2105,6 @@ export const quvaVaultAbi = [
   {
     "type": "error",
     "name": "InvalidConfig",
-    "inputs": []
-  },
-  {
-    "type": "error",
-    "name": "InvalidEscrowTerms",
     "inputs": []
   },
   {
@@ -2590,11 +2178,6 @@ export const quvaVaultAbi = [
         "internalType": "address"
       }
     ]
-  },
-  {
-    "type": "error",
-    "name": "PaymentNotEscrowed",
-    "inputs": []
   },
   {
     "type": "error",
