@@ -1,36 +1,30 @@
 import {
   createPublicClient,
   createWalletClient,
+  getAddress,
   http,
   keccak256,
   parseEventLogs,
   toBytes,
-  toHex,
-  zeroAddress,
-  getAddress,
   type Address,
   type Hex,
 } from "viem";
 import { nonceManager, privateKeyToAccount } from "viem/accounts";
-import { baseSepolia } from "viem/chains";
-import {
-  authCaptureEscrowAbi,
-  deployments,
-  quvaVaultAbi,
-  Outcome,
-  type AuthorizeResult,
-  type EscrowTerms,
-} from "shared";
+import { aevum, aevumLocal, MAX_LOG_RANGE, Outcome, quvaVaultAbi, type AuthorizeResult } from "../../shared/src/index.js";
 import type { Config } from "./config.js";
 
 export type Chain = ReturnType<typeof createChain>;
 
+/** How far back (in 1,000-block chunks) to look for the task's sellers when no indexer is configured. */
+const MAX_LOOKBACK_CHUNKS = 500n;
+
 export function createChain(config: Config) {
+  const chain = config.chain === "local" ? aevumLocal : aevum;
   const account = privateKeyToAccount(config.agentKey, { nonceManager });
-  const publicClient = createPublicClient({ chain: baseSepolia, transport: http(config.rpc) });
-  const walletClient = createWalletClient({ chain: baseSepolia, transport: http(config.rpc), account });
+  const publicClient = createPublicClient({ chain, transport: http(config.rpc) });
+  const walletClient = createWalletClient({ chain, transport: http(config.rpc), account });
   const vault = { address: config.vault, abi: quvaVaultAbi } as const;
-  const deployment = deployments.baseSepolia;
+  const network = `eip155:${chain.id}` as const;
 
   // One queue per task: authorize and flagDispute calls are sent one at a time, so nonces never collide.
   let queue: Promise<unknown> = Promise.resolve();
@@ -39,6 +33,10 @@ export function createChain(config: Config) {
     queue = run.catch(() => undefined);
     return run;
   }
+
+  /** The payment token (tUSD8), read from the vault. */
+  let token: Promise<Address> | undefined;
+  const tokenAddress = () => (token ??= publicClient.readContract({ ...vault, functionName: "usdc" }));
 
   /** Sellers on this task that are still allowed, with their origin. Several sellers may share one origin. */
   async function allowedSellers(): Promise<{ origin: string; seller: Address }[]> {
@@ -56,41 +54,50 @@ export function createChain(config: Config) {
   }
 
   /**
-   * The task's sellers as added at creation. From the indexer when one is configured (RPCs such as free Alchemy
-   * cap eth_getLogs at a few blocks); otherwise from the vault's TaskSellerAdded logs.
+   * The task's sellers as added at creation. From the indexer when one is configured; otherwise from the vault's
+   * TaskSellerAdded logs, searched backwards from the latest block in 1,000-block chunks (Aevum's eth_getLogs
+   * limit). All of a task's sellers are added in its createTask transaction, so the first hit is the full list.
    */
+  let fromLogs: { origin: string; seller: Address }[] | undefined;
   async function candidateSellers(): Promise<{ origin: string; seller: Address }[]> {
     if (config.indexerUrl) {
-      const res = await fetch(`${config.indexerUrl}/tasks?vault=${config.vault}`);
-      if (res.ok) {
+      const res = await fetch(`${config.indexerUrl}/tasks?vault=${config.vault}`).catch(() => undefined);
+      if (res?.ok) {
         const tasks = (await res.json()) as { taskId: string; sellers: { seller: Address; origin: string }[] }[];
         const task = tasks.find((t) => t.taskId === config.taskId.toString());
         if (task) return task.sellers.map((s) => ({ seller: s.seller, origin: s.origin }));
       }
     }
-    const logs = await publicClient.getContractEvents({
-      ...vault,
-      eventName: "TaskSellerAdded",
-      args: { taskId: config.taskId },
-      fromBlock: BigInt(deployment.deployBlock),
-      toBlock: "latest",
-    });
-    return logs.flatMap((log) =>
-      log.args.seller && log.args.origin !== undefined ? [{ seller: log.args.seller, origin: log.args.origin }] : [],
-    );
+    if (fromLogs) return fromLogs;
+    let to = await publicClient.getBlockNumber();
+    for (let i = 0n; i < MAX_LOOKBACK_CHUNKS; i++) {
+      const from = to >= MAX_LOG_RANGE ? to - MAX_LOG_RANGE + 1n : 0n;
+      const logs = await publicClient.getContractEvents({
+        ...vault,
+        eventName: "TaskSellerAdded",
+        args: { taskId: config.taskId },
+        fromBlock: from,
+        toBlock: to,
+      });
+      if (logs.length > 0) {
+        fromLogs = logs.flatMap((log) =>
+          log.args.seller && log.args.origin !== undefined ? [{ seller: log.args.seller, origin: log.args.origin }] : [],
+        );
+        return fromLogs;
+      }
+      if (from === 0n) break;
+      to = from - 1n;
+    }
+    return [];
   }
 
-  /**
-   * Simulates authorize (or authorizeEscrow, when `terms` are given for auth-capture), then always sends it (so
-   * blocked attempts are logged onchain) and reads the outcome.
-   */
+  /** Simulates authorize, then always sends it (so blocked attempts are logged onchain) and reads the outcome. */
   function authorize(args: {
     seller: Address;
     amount: bigint;
     originHash: Hex;
     resourceHash: Hex;
     validBefore: bigint;
-    terms?: EscrowTerms;
   }): Promise<AuthorizeResult & { txHash: Hex; expiresAt?: bigint }> {
     return enqueue(async () => {
       const params = [
@@ -101,20 +108,10 @@ export function createChain(config: Config) {
         args.resourceHash,
         args.validBefore,
       ] as const;
-      // Reverts (not the task's agent, bad validBefore or escrow terms) surface here before anything is sent.
-      let txHash: Hex;
-      if (args.terms) {
-        const { request } = await publicClient.simulateContract({
-          ...vault,
-          functionName: "authorizeEscrow",
-          args: [...params, args.terms],
-          account,
-        });
-        txHash = await walletClient.writeContract(request);
-      } else {
-        const { request } = await publicClient.simulateContract({ ...vault, functionName: "authorize", args: params, account });
-        txHash = await walletClient.writeContract(request);
-      }
+      // Reverts (not the task's agent, bad validBefore) surface here before anything is sent.
+      const { request } = await publicClient.simulateContract({ ...vault, functionName: "authorize", args: params, account });
+      // Aevum takes legacy (type 0) transactions.
+      const txHash = await walletClient.writeContract({ ...request, type: "legacy" } as never);
       const receipt = await publicClient.waitForTransactionReceipt({ hash: txHash, confirmations: 1 });
       if (receipt.status !== "success") throw new Error(`authorize transaction ${txHash} reverted`);
       return { ...decodeOutcome(receipt.logs), txHash };
@@ -145,21 +142,6 @@ export function createChain(config: Config) {
     throw new Error("authorize receipt had no outcome event");
   }
 
-  /**
-   * For an auth-capture payment: the PaymentInfo salt the vault committed to and the ERC-3009 nonce it approved
-   * (the escrow's hash of that PaymentInfo with the payer zeroed).
-   */
-  async function escrowNonce(paymentId: Hex): Promise<{ salt: Hex; nonce: Hex }> {
-    const info = await publicClient.readContract({ ...vault, functionName: "paymentInfo", args: [paymentId] });
-    const nonce = await publicClient.readContract({
-      address: deployment.authCaptureEscrow,
-      abi: authCaptureEscrowAbi,
-      functionName: "getHash",
-      args: [{ ...info, payer: zeroAddress }],
-    });
-    return { salt: toHex(info.salt, { size: 32 }), nonce };
-  }
-
   function flagDispute(paymentId: Hex, reason: string): Promise<Hex> {
     return enqueue(async () => {
       const { request } = await publicClient.simulateContract({
@@ -168,11 +150,11 @@ export function createChain(config: Config) {
         args: [paymentId, keccak256(toBytes(reason))],
         account,
       });
-      const txHash = await walletClient.writeContract(request);
+      const txHash = await walletClient.writeContract({ ...request, type: "legacy" } as never);
       await publicClient.waitForTransactionReceipt({ hash: txHash, confirmations: 1 });
       return txHash;
     });
   }
 
-  return { publicClient, vault, deployment, account, allowedSellers, authorize, escrowNonce, flagDispute };
+  return { publicClient, vault, network, account, tokenAddress, allowedSellers, authorize, flagDispute };
 }

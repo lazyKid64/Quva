@@ -2,7 +2,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { isHex } from "viem";
-import { ApprovalStatus } from "shared";
+import { ApprovalStatus } from "../../shared/src/index.js";
 import { loadConfig } from "./config.js";
 import { createChain } from "./chain.js";
 import { quvaFetch } from "./fetch.js";

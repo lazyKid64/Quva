@@ -1,6 +1,7 @@
 import { isAddress, isHex, type Address, type Hex } from "viem";
 
 export interface Config {
+  chain: "aevum" | "local";
   vault: Address;
   taskId: bigint;
   agentKey: Hex;
@@ -19,7 +20,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const agentKey = env.QUVA_AGENT_KEY!;
   if (!isHex(agentKey) || agentKey.length !== 66) fail("QUVA_AGENT_KEY must be a 32-byte 0x private key");
 
+  const chain = env.QUVA_CHAIN || "aevum";
+  if (chain !== "aevum" && chain !== "local") fail("QUVA_CHAIN must be aevum or local");
+
   return {
+    chain,
     vault,
     taskId: BigInt(env.QUVA_TASK!),
     agentKey,

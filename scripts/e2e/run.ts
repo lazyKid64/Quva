@@ -2,7 +2,7 @@
 // client and calls its tools in order, asserting each result. Two steps wait for you to approve on your phone.
 //
 // Needs in .env: QUVA_VAULT, QUVA_TASK, QUVA_AGENT_KEY, QUVA_RPC (and the services running: sellers,
-// indexer, keeper, web). Run from the repo root after `pnpm --filter shared build && pnpm --filter mcp build`:
+// indexer, keeper, web). Run from the repo root after `pnpm --filter shared build && pnpm --filter quva-mcp build`:
 //   node scripts/e2e/run.ts
 import assert from "node:assert/strict";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";

@@ -14,6 +14,14 @@ A stdio MCP server that lets an AI agent pay x402 sellers through a Quva vault. 
 
 There are no tools to create tasks, change limits, approve, unfreeze, withdraw or refund.
 
+## Install
+
+```sh
+npx -y quva-mcp
+```
+
+That starts the server on stdio. You normally don't run it yourself: your MCP client starts it with the config below.
+
 ## Environment
 
 | Variable | Required | Value |
@@ -21,20 +29,11 @@ There are no tools to create tasks, change limits, approve, unfreeze, withdraw o
 | `QUVA_VAULT` | yes | Your vault address |
 | `QUVA_TASK` | yes | The task id this agent works on |
 | `QUVA_AGENT_KEY` | yes | The agent's private key (the key registered on the vault, not your owner key) |
-| `QUVA_RPC` | yes | A Base Sepolia RPC URL |
-| `QUVA_INDEXER_URL` | no | The Quva indexer URL, for `quva_history` and to list the task's sellers (each is still checked onchain). Set it when your RPC limits `eth_getLogs` to a few blocks, as free Alchemy does. |
+| `QUVA_RPC` | yes | An Aevum RPC URL, such as `https://rpc-test.qday.info` (`http://127.0.0.1:8555` on the local fork) |
+| `QUVA_CHAIN` | no | `aevum` (default) or `local` for the local fork |
+| `QUVA_INDEXER_URL` | no | The Quva indexer URL, for `quva_history` and to list the task's sellers (each is still checked onchain). Without it, the server finds the task's sellers in the vault's logs, 1,000 blocks at a time. |
 
-The agent key pays gas for `authorize`, so it needs a little Base Sepolia ETH. It never holds USDC.
-
-## Build
-
-From the repository root:
-
-```sh
-pnpm install
-pnpm --filter shared build
-pnpm --filter mcp build
-```
+The agent key pays gas for `authorize`, so it needs a little tQDAY. It never holds tUSD8.
 
 ## Claude Desktop
 
@@ -44,14 +43,13 @@ In `claude_desktop_config.json`:
 {
   "mcpServers": {
     "quva": {
-      "command": "node",
-      "args": ["/absolute/path/to/Quva/packages/mcp/dist/index.js"],
+      "command": "npx",
+      "args": ["-y", "quva-mcp"],
       "env": {
         "QUVA_VAULT": "0x...",
         "QUVA_TASK": "1",
         "QUVA_AGENT_KEY": "0x...",
-        "QUVA_RPC": "https://...",
-        "QUVA_INDEXER_URL": "http://localhost:42069"
+        "QUVA_RPC": "https://rpc-test.qday.info"
       }
     }
   }
@@ -60,24 +58,33 @@ In `claude_desktop_config.json`:
 
 ## Cursor
 
-In `.cursor/mcp.json`:
+In `.cursor/mcp.json`, the same block:
 
 ```json
 {
   "mcpServers": {
     "quva": {
       "command": "npx",
-      "args": ["quva-mcp"],
+      "args": ["-y", "quva-mcp"],
       "env": {
         "QUVA_VAULT": "0x...",
         "QUVA_TASK": "1",
         "QUVA_AGENT_KEY": "0x...",
-        "QUVA_RPC": "https://...",
-        "QUVA_INDEXER_URL": "http://localhost:42069"
+        "QUVA_RPC": "https://rpc-test.qday.info"
       }
     }
   }
 }
 ```
 
-`npx quva-mcp` works when run inside this repository after the build above (the workspace links the `quva-mcp` bin).
+## Build from source
+
+From the repository root:
+
+```sh
+pnpm install
+pnpm --filter quva-mcp build
+node packages/mcp/dist/mcp/src/index.js
+```
+
+The build compiles `packages/shared` into the package's own `dist`, so the published package has no workspace dependency.

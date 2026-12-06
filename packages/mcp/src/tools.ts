@@ -17,7 +17,7 @@ export const tools = {
   },
   quva_budget: {
     description:
-      "This task's budget, spent, reserved and remaining amounts, plus the wallet's daily cap and today's usage. Read from chain. Amounts are USDC (6 decimals).",
+      "This task's budget, spent, reserved and remaining amounts, plus the wallet's daily cap and today's usage. Read from chain. Amounts are tUSD8 (6 decimals).",
     inputSchema: {},
   },
   quva_status: {

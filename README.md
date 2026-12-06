@@ -99,7 +99,7 @@ Build the shared package and the MCP server once:
 
 ```sh
 pnpm --filter shared build
-pnpm --filter mcp build
+pnpm --filter quva-mcp build
 ```
 
 Then start each service in its own terminal:
@@ -133,7 +133,7 @@ There are no tools to create tasks, change limits, approve its own payments, unf
 ```sh
 pnpm install
 pnpm --filter shared build
-pnpm --filter mcp build
+pnpm --filter quva-mcp build
 ```
 
 ### 2. Get your config

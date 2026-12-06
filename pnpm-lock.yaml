@@ -157,9 +157,6 @@ importers:
       '@x402/core':
         specifier: 2.33.0
         version: 2.33.0
-      shared:
-        specifier: workspace:*
-        version: link:../shared
       viem:
         specifier: 2.58.8
         version: 2.58.8(typescript@7.0.2)(zod@4.6.7)

@@ -39,14 +39,6 @@ export interface Payment {
   status: PaymentStatus;
 }
 
-/** Auth-capture terms of a payment (SPEC 11). operator == zero address means an `exact` payment. */
-export interface EscrowTerms {
-  operator: Address;
-  authorizationExpiry: number;
-  refundExpiry: number;
-  receiverAuthorizer: Address;
-}
-
 export interface Approval {
   taskId: bigint;
   seller: Address;

@@ -1,25 +1,32 @@
 {
-  "name": "mcp",
-  "version": "0.0.0",
-  "private": true,
+  "name": "quva-mcp",
+  "version": "0.1.0",
+  "description": "MCP server that lets an AI agent pay x402 sellers through a Quva vault on QDay Aevum",
+  "license": "MIT",
   "type": "module",
+  "bin": {
+    "quva-mcp": "./dist/mcp/src/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit",
-    "start": "node dist/index.js"
-  },
-  "devDependencies": {
-    "@types/node": "^26.6.11",
-    "typescript": "^7.0.2"
+    "start": "node dist/mcp/src/index.js",
+    "prepack": "tsc"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
     "@x402/core": "2.33.0",
     "viem": "2.58.8",
-    "zod": "^4.6.7",
-    "shared": "workspace:*"
+    "zod": "^4.6.7"
   },
-  "bin": {
-    "quva-mcp": "./dist/index.js"
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
   }
 }
