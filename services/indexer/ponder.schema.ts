@@ -11,8 +11,6 @@ export const vault = onchainTable("vault", (t) => ({
   defaultMaxPerMinute: t.bigint().notNull(),
   blockedSellers: t.jsonb().$type<`0x${string}`[]>().notNull(),
   agents: t.jsonb().$type<Record<string, `0x${string}`>>().notNull(),
-  /** Pay-on-delivery operator per seller (lowercase seller address to operator). */
-  captureOperators: t.jsonb().$type<Record<string, `0x${string}`>>().notNull(),
   deposited: t.bigint().notNull(),
   withdrawn: t.bigint().notNull(),
 }), (t) => ({ ownerIdx: index().on(t.owner) }));
@@ -64,11 +62,7 @@ export const payment = onchainTable("payment", (t) => ({
   amount: t.bigint().notNull(),
   resourceHash: t.hex(),
   validBefore: t.bigint(),
-  status: t.text().$type<"Open" | "Settled" | "Released" | "Escrowed" | "Returned">(),
-  /** Auth-capture only: the escrow operator, the capture deadline and what came back to the vault. */
-  operator: t.hex(),
-  captureDeadline: t.bigint(),
-  returned: t.bigint(),
+  status: t.text().$type<"Open" | "Settled" | "Released">(),
   disputed: t.boolean().notNull(),
   txHash: t.hex().notNull(),
   timestamp: t.bigint().notNull(),
@@ -113,4 +107,28 @@ export const dispute = onchainTable("dispute", (t) => ({
   seller: t.hex(),
   flaggedAt: t.bigint().notNull(),
   confirmedAt: t.bigint(),
+}));
+
+/** ERC-8004 identities (SPEC 12) from the Identity Registry. vault and taskId come from the quva metadata. */
+export const identity = onchainTable("identity", (t) => ({
+  id: t.bigint().primaryKey(),
+  owner: t.hex().notNull(),
+  vault: t.hex(),
+  taskId: t.bigint(),
+  txHash: t.hex().notNull(),
+  timestamp: t.bigint().notNull(),
+}), (t) => ({ vaultIdx: index().on(t.vault) }));
+
+/** Live counters (SPEC 13). One row, id "all". */
+export const stats = onchainTable("stats", (t) => ({
+  id: t.text().primaryKey(),
+  /** Distinct transactions that emitted a Quva or registry event. */
+  txs: t.integer().notNull(),
+  lastTx: t.hex(),
+  /** Settled tUSD8 (6 decimals). */
+  totalPaid: t.bigint().notNull(),
+  /** Blocked attempts with PAYEE_NOT_ALLOWED or PRICE_ABOVE_QUOTE. */
+  attacksBlocked: t.integer().notNull(),
+  /** AutoPaused, SellerAutoBlocked and VaultAutoFrozen events. */
+  breakerTrips: t.integer().notNull(),
 }));

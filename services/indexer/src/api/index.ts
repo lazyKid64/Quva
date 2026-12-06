@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
 import { db } from "ponder:api";
-import schema, { approval, change, payment, task, taskSeller, vault } from "ponder:schema";
+import schema, { approval, change, identity, payment, stats, task, taskSeller, vault } from "ponder:schema";
 import { and, client, desc, eq, gt, inArray, lte } from "ponder";
 import { isAddress, type Hex } from "viem";
 
@@ -85,15 +85,24 @@ app.get("/payments/open", async () =>
   json(await db.select().from(payment).where(inArray(payment.status, ["Open"]))),
 );
 
-// For the keeper: escrowed payments whose capture deadline has passed, ready to reclaim.
-app.get("/payments/escrowed", async () =>
-  json(
-    await db
-      .select()
-      .from(payment)
-      .where(and(eq(payment.status, "Escrowed"), lte(payment.captureDeadline, BigInt(Math.floor(Date.now() / 1000))))),
-  ),
-);
+// Live counters (SPEC 13). Tests passed come from the recorded results in the web app, not from the chain.
+app.get("/counters", async () => {
+  const [row] = await db.select().from(stats).where(eq(stats.id, "all"));
+  return json({
+    totalPaid: row?.totalPaid ?? 0n,
+    attacksBlocked: (row?.attacksBlocked ?? 0) + (row?.breakerTrips ?? 0),
+    blockedAttempts: row?.attacksBlocked ?? 0,
+    breakerTrips: row?.breakerTrips ?? 0,
+    txs: row?.txs ?? 0,
+  });
+});
+
+// The ERC-8004 identities registered for a vault (SPEC 12).
+app.get("/identity", async (c) => {
+  const v = addr(c.req.query("vault"));
+  if (!v) return c.text("vault must be an address", 400);
+  return json(await db.select().from(identity).where(eq(identity.vault, v)).orderBy(desc(identity.id)));
+});
 
 // Server-sent events: pushes new ledger rows for one vault.
 app.get("/ledger/stream", (c) => {
