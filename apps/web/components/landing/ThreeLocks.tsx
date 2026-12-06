@@ -36,7 +36,7 @@ export function ThreeLocks() {
       title="Three locks on one wallet."
       className="px-5 py-10 sm:px-8 md:p-12"
       visualClassName="h-[170px] w-full self-center justify-self-center lm-glass rounded-2xl md:h-[255px] md:w-[85%] lg:h-[340px]"
-      titleClassName="lm-display mx-auto mb-8 max-w-[14ch] text-center text-[clamp(40px,6vw,88px)] font-normal leading-[0.95] tracking-[-0.02em] text-ink [text-shadow:0_0_10px_#F6FAF9,0_0_24px_#F6FAF9]"
+      titleClassName="lm-display mx-auto mb-8 max-w-[14ch] text-center text-[clamp(40px,6vw,88px)] font-normal leading-[0.95] tracking-[-0.02em] text-ink [text-shadow:0_0_10px_#F6F8FC,0_0_24px_#F6F8FC]"
     />
   );
 }

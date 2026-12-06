@@ -26,7 +26,7 @@ export function BlockChainArt({ className = "" }: { className?: string }) {
         const by = baseY + (still ? 0 : Math.sin(t * 1.4 + i) * 3);
         if (bx < w * 0.3) continue;
         if (i >= 0) {
-          ctx.strokeStyle = "rgba(15,118,110,0.4)";
+          ctx.strokeStyle = "rgba(29,78,216,0.4)";
           ctx.lineWidth = 1.2;
           ctx.setLineDash([4, 4]);
           ctx.beginPath();
@@ -41,10 +41,10 @@ export function BlockChainArt({ className = "" }: { className?: string }) {
           [iso(-1, 1, 1), iso(1, 1, 1), iso(1, -1, 1), iso(-1, -1, 1)],
           [iso(1, 1, -1), iso(1, 1, 1), iso(1, -1, 1), iso(1, -1, -1)],
         ];
-        const fills = [i === 0 ? "rgba(94,234,212,0.8)" : "rgba(230,244,241,0.95)", "rgba(207,221,217,0.9)", "rgba(186,212,205,0.9)"];
+        const fills = [i === 0 ? "rgba(147,197,253,0.8)" : "rgba(232,239,251,0.95)", "rgba(207,216,227,0.9)", "rgba(186,200,222,0.9)"];
         faces.forEach((face, k) => {
           ctx.fillStyle = fills[k];
-          ctx.strokeStyle = "rgba(15,118,110,0.6)";
+          ctx.strokeStyle = "rgba(29,78,216,0.6)";
           ctx.beginPath();
           face.forEach(([x, y], m) => (m ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
           ctx.closePath();

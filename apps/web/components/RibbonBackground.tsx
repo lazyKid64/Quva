@@ -27,9 +27,9 @@ interface Ribbon {
 }
 
 const RIBBONS: Ribbon[] = [
-  { y: 0.3, amp: 0.1, f: 1.1, s: 0.00022, ph: 0.0, rgb: "74,222,128", n: 22, spread: 54 },
-  { y: 0.52, amp: 0.14, f: 0.8, s: 0.00016, ph: 2.1, rgb: "134,239,172", n: 18, spread: 70 },
-  { y: 0.74, amp: 0.09, f: 1.4, s: 0.00026, ph: 4.2, rgb: "52,211,153", n: 20, spread: 44 },
+  { y: 0.3, amp: 0.1, f: 1.1, s: 0.00022, ph: 0.0, rgb: "96,165,250", n: 22, spread: 54 },
+  { y: 0.52, amp: 0.14, f: 0.8, s: 0.00016, ph: 2.1, rgb: "147,197,253", n: 18, spread: 70 },
+  { y: 0.74, amp: 0.09, f: 1.4, s: 0.00026, ph: 4.2, rgb: "56,189,248", n: 20, spread: 44 },
 ];
 
 const wave = (u: number, t: number, r: Ribbon) =>
@@ -63,7 +63,7 @@ function ribbon(canvas: HTMLCanvasElement): () => void {
     my += (py - my) * 0.12;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalCompositeOperation = "source-over";
-    ctx.fillStyle = "#F6FAF9";
+    ctx.fillStyle = "#F6F8FC";
     ctx.fillRect(0, 0, w, h);
     ctx.globalCompositeOperation = "multiply";
     ctx.lineWidth = 1.2;

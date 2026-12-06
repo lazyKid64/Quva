@@ -30,12 +30,12 @@ export function WalletChip() {
   return (
     <div ref={root} className="group relative shrink-0">
       {open && (
-        <div role="menu" className="absolute right-0 top-full z-50 mt-2 flex w-52 flex-col rounded-xl border border-[rgba(230,244,241,0.16)] bg-ink p-1.5 text-xs text-[#B8C9C4] shadow-lg">
+        <div role="menu" className="absolute right-0 top-full z-50 mt-2 flex w-52 flex-col rounded-xl border border-[rgba(232,239,251,0.16)] bg-ink p-1.5 text-xs text-[#B8C4D4] shadow-lg">
           <MenuItem onClick={copy}>{copied ? "Copied" : "Copy address"}</MenuItem>
-          <a role="menuitem" href={addressLink(address)} target="_blank" rel="noreferrer" className="rounded-lg px-2.5 py-2 text-[#B8C9C4] hover:bg-white/10 hover:text-teal-wash">
+          <a role="menuitem" href={addressLink(address)} target="_blank" rel="noreferrer" className="rounded-lg px-2.5 py-2 text-[#B8C4D4] hover:bg-white/10 hover:text-teal-wash">
             View on Basescan
           </a>
-          <div className="my-1 h-px bg-[rgba(230,244,241,0.16)]" />
+          <div className="my-1 h-px bg-[rgba(232,239,251,0.16)]" />
           <MenuItem onClick={() => disconnect()} className="text-[#FCA5A5]">Disconnect</MenuItem>
         </div>
       )}
@@ -105,7 +105,7 @@ function ConnectWallet() {
         {isPending ? "Connecting…" : "Connect wallet"}
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 top-full z-50 mt-2 flex w-56 flex-col rounded-xl border border-[rgba(230,244,241,0.16)] bg-ink p-1.5 text-xs text-[#B8C9C4] shadow-lg">
+        <div role="menu" className="absolute right-0 top-full z-50 mt-2 flex w-56 flex-col rounded-xl border border-[rgba(232,239,251,0.16)] bg-ink p-1.5 text-xs text-[#B8C4D4] shadow-lg">
           {connectors.map((c) => (
             <MenuItem
               key={c.uid}
@@ -134,7 +134,7 @@ function Details({ address, via, network }: { address: Address; via?: string; ne
   return (
     <div
       role="tooltip"
-      className="pointer-events-none invisible absolute right-0 top-full z-50 mt-3 w-[300px] -translate-y-1 rounded-xl border border-line-2 bg-white px-4 pb-1.5 pt-3.5 text-ink opacity-0 shadow-[0_10px_30px_rgba(15,118,110,0.14)] transition-all duration-150 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100"
+      className="pointer-events-none invisible absolute right-0 top-full z-50 mt-3 w-[300px] -translate-y-1 rounded-xl border border-line-2 bg-white px-4 pb-1.5 pt-3.5 text-ink opacity-0 shadow-[0_10px_30px_rgba(29,78,216,0.14)] transition-all duration-150 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:opacity-100"
     >
       <span className="absolute -top-[6px] right-8 size-2.5 rotate-45 border-l border-t border-line-2 bg-white" />
       <div className="flex items-center gap-2.5 pb-3">
@@ -188,7 +188,7 @@ function Avatar({ address, size = 26 }: { address: Address; size?: number }) {
     <span
       aria-hidden="true"
       className="shrink-0 rounded-full"
-      style={{ width: size, height: size, background: `conic-gradient(from ${turn}deg, #5EEAD4, #0F766E, #CCFBF1, #14B8A6, #5EEAD4)` }}
+      style={{ width: size, height: size, background: `conic-gradient(from ${turn}deg, #93C5FD, #1D4ED8, #DBEAFE, #3B82F6, #93C5FD)` }}
     />
   );
 }

@@ -6,11 +6,11 @@ import type { CSSProperties, ReactNode } from "react";
  * motions (dashes, coin, ticks, timer) are CSS in app/landing.css and stop under reduced motion.
  */
 
-const INK = "#0F1A17";
-const TEAL = "#0F766E";
-const MID = "#14B8A6";
-const WASH = "#E6F4F1";
-const LINE = "#CFDDD9";
+const INK = "#0F172A";
+const TEAL = "#1D4ED8";
+const MID = "#3B82F6";
+const WASH = "#E8EFFB";
+const LINE = "#CFD8E3";
 const RED = "#B91C1C";
 
 const t = (i: number) => ({ "--t": i }) as CSSProperties;
@@ -84,7 +84,7 @@ function Budget() {
       <Label x={150} y={46} size={7} fill={TEAL}>Task budget</Label>
       <rect x={150} y={52} width={146} height={10} rx={5} fill="#fff" stroke={INK} strokeWidth={1.5} />
       <rect x={152} y={54} width={50} height={6} rx={3} fill={TEAL} className="lm-grow" />
-      <Label x={296} y={74} size={7} anchor="end" fill="#5B6B66">3.50 / 10.00</Label>
+      <Label x={296} y={74} size={7} anchor="end" fill="#5B6578">3.50 / 10.00</Label>
 
       {["ClimaAPI", "StayData", "SkyFare"].map((s, i) => (
         <g key={s} transform={`translate(150 ${88 + i * 24})`}>
@@ -97,7 +97,7 @@ function Budget() {
         <circle r={12} fill="#fff" />
         <path d="M0 -7 V0 L5 3" strokeLinecap="round" className="lm-hand" />
       </g>
-      <Label x={284} y={142} size={6.5} anchor="middle" fill="#5B6B66">2H</Label>
+      <Label x={284} y={142} size={6.5} anchor="middle" fill="#5B6578">2H</Label>
     </Frame>
   );
 }
@@ -121,9 +121,9 @@ function Ask() {
       <path d="M200 93 L208 99 L200 105" fill="none" stroke={TEAL} strokeWidth={1.8} strokeLinejoin="round" />
       <g transform="translate(102 68)">
         <rect width={96} height={20} rx={10} fill={INK} />
-        <Label x={48} y={13} anchor="middle" size={7.5} fill="#E6F4F1">authorize()</Label>
+        <Label x={48} y={13} anchor="middle" size={7.5} fill="#E8EFFB">authorize()</Label>
       </g>
-      <Label x={151} y={122} anchor="middle" size={6.5} fill="#5B6B66">seller · 0.10 · origin</Label>
+      <Label x={151} y={122} anchor="middle" size={6.5} fill="#5B6578">seller · 0.10 · origin</Label>
 
       <Hex cx={256} cy={100} r={44} />
       <Hex cx={256} cy={100} r={32} fill={WASH} stroke={TEAL} />
@@ -162,7 +162,7 @@ function Approve() {
         <rect x={34} y={8} width={28} height={5} rx={2.5} fill={INK} />
         <Label x={48} y={34} anchor="middle" size={6.5} fill={TEAL}>Approve?</Label>
         <text x={48} y={60} textAnchor="middle" className="lm-svg-display" fontSize={22} fill={INK}>7.00</text>
-        <Label x={48} y={72} anchor="middle" size={6.5} fill="#5B6B66">USDC · SkyFare</Label>
+        <Label x={48} y={72} anchor="middle" size={6.5} fill="#5B6578">USDC · SkyFare</Label>
         <g transform="translate(48 120)">
           <circle r={26} fill="none" stroke={LINE} strokeWidth={2} />
           <circle r={26} fill="none" stroke={TEAL} strokeWidth={2} strokeLinecap="round" className="lm-ring" transform="rotate(-90)" />
@@ -174,12 +174,12 @@ function Approve() {
             <path d="M-16 -2 a16 16 0 0 1 32 0" />
           </g>
         </g>
-        <Label x={48} y={168} anchor="middle" size={6.5} fill="#5B6B66">Expires 300 s</Label>
+        <Label x={48} y={168} anchor="middle" size={6.5} fill="#5B6578">Expires 300 s</Label>
       </g>
       {["Over threshold", "New seller", "Too fast"].map((c, i) => (
         <g key={c} transform={`translate(${i === 1 ? 222 : 8} ${i === 1 ? 92 : 56 + i * 36})`}>
           <rect width={88} height={18} rx={9} fill={i === 0 ? INK : "#fff"} stroke={INK} strokeWidth={1.2} />
-          <Label x={44} y={12} anchor="middle" size={6.2} fill={i === 0 ? "#E6F4F1" : INK}>{c}</Label>
+          <Label x={44} y={12} anchor="middle" size={6.2} fill={i === 0 ? "#E8EFFB" : INK}>{c}</Label>
         </g>
       ))}
     </Frame>
@@ -198,14 +198,14 @@ function PaidOnce() {
       <path d="M104 96 H222" stroke={LINE} strokeWidth={1.5} strokeDasharray="3 4" fill="none" />
       <g className="lm-coin">
         <circle cx={112} cy={96} r={13} fill={TEAL} />
-        <circle cx={112} cy={96} r={9.5} fill="none" stroke="#5EEAD4" strokeWidth={1.2} />
+        <circle cx={112} cy={96} r={9.5} fill="none" stroke="#93C5FD" strokeWidth={1.2} />
         <Label x={112} y={99} anchor="middle" size={7} fill="#fff">$</Label>
       </g>
       <g transform="translate(118 56)">
         <rect width={92} height={20} rx={10} fill="#fff" stroke={INK} strokeWidth={1.2} />
         <Label x={46} y={13} anchor="middle" size={6.5}>EIP-3009 · 1×</Label>
       </g>
-      <Label x={164} y={128} anchor="middle" size={6.5} fill="#5B6B66">valid ≤ 10 min</Label>
+      <Label x={164} y={128} anchor="middle" size={6.5} fill="#5B6578">valid ≤ 10 min</Label>
 
       <g transform="translate(232 62)">
         <path d="M0 18 L8 0 H64 L72 18 Z" fill={WASH} stroke={INK} strokeWidth={1.5} strokeLinejoin="round" />
@@ -215,7 +215,7 @@ function PaidOnce() {
       <Label x={268} y={152} anchor="middle" size={7}>Seller</Label>
       <g transform="translate(232 166)">
         <rect width={72} height={18} rx={9} fill={INK} />
-        <Label x={36} y={12} anchor="middle" size={6.2} fill="#E6F4F1">Nonce used</Label>
+        <Label x={36} y={12} anchor="middle" size={6.2} fill="#E8EFFB">Nonce used</Label>
       </g>
     </Frame>
   );
@@ -235,7 +235,7 @@ function Breaker() {
         </g>
       ))}
       <path d="M34 86 v6 h124 v-6" fill="none" stroke={INK} strokeWidth={1.2} />
-      <Label x={96} y={106} anchor="middle" size={6.5} fill="#5B6B66">3 blocks · 300 s</Label>
+      <Label x={96} y={106} anchor="middle" size={6.5} fill="#5B6578">3 blocks · 300 s</Label>
 
       <path d="M180 62 C206 62 206 64 222 64" stroke={TEAL} strokeWidth={1.8} fill="none" className="lm-flow" />
       <g transform="translate(222 34)">
@@ -246,7 +246,7 @@ function Breaker() {
         <Label x={42} y={56} anchor="middle" size={6}>Paused</Label>
       </g>
 
-      <Label x={162} y={132} anchor="middle" size={6.5} fill="#5B6B66">or, when one seller repeats</Label>
+      <Label x={162} y={132} anchor="middle" size={6.5} fill="#5B6578">or, when one seller repeats</Label>
       <g transform="translate(112 144)">
         <rect width={100} height={22} rx={11} fill="#fff" stroke={RED} strokeWidth={1.4} />
         <Label x={50} y={14.5} anchor="middle" size={7} fill={RED}>Seller blocked</Label>
@@ -301,7 +301,7 @@ export function ReceiptArt() {
   const xs = [36, 98, 160, 222, 284];
   return (
     <Frame>
-      <Label x={160} y={30} anchor="middle" size={6.5} fill="#5B6B66">Base Sepolia · USDC · 0.10</Label>
+      <Label x={160} y={30} anchor="middle" size={6.5} fill="#5B6578">Base Sepolia · USDC · 0.10</Label>
       {xs.slice(1).map((x, k) => (
         <line key={x} x1={xs[k] + 22} y1={84} x2={x - 22} y2={84} strokeWidth={2} data-cue={k + 1} className="rx-seg" />
       ))}
@@ -326,7 +326,7 @@ export function ReceiptArt() {
           { x: 0, els: [] },
         ).els}
       </g>
-      <Label x={160} y={184} anchor="middle" size={6} fill="#5B6B66">One authorisation · one nonce</Label>
+      <Label x={160} y={184} anchor="middle" size={6} fill="#5B6578">One authorisation · one nonce</Label>
     </Frame>
   );
 }

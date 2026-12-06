@@ -11,7 +11,7 @@ export function ReceiptGlobe() {
   return (
     <div
       className="lm-globe pointer-events-none absolute inset-0"
-      style={{ "--primary": "#5EEAD4", "--muted-foreground": "#14B8A6" } as CSSProperties}
+      style={{ "--primary": "#93C5FD", "--muted-foreground": "#3B82F6" } as CSSProperties}
     >
       <Globe className="h-full w-full" dots={2200} speed={0.35} size={0.03} theme="dark" />
     </div>

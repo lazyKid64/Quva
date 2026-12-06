@@ -18,7 +18,7 @@ function halftone(canvas: HTMLCanvasElement): () => void {
   const root = canvas.parentElement;
   const ctx = canvas.getContext("2d");
   if (!root || !ctx) return () => {};
-  const bg = "#0F1A17", inkHex = "#E6F4F1", ink = [230, 244, 241], warm = [20, 184, 166];
+  const bg = "#0F172A", inkHex = "#E8EFFB", ink = [232, 239, 251], warm = [59, 130, 246];
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let w = 0, h = 0, dpr = 1, px = -1e5, py = -1e5, raf = 0, awake = true, alive = true;
   let grain: HTMLCanvasElement | null = null;

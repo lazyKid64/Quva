@@ -33,7 +33,7 @@ export function LiquidLogo({ className }: { className?: string }) {
       <LiquidMetal
         image={MARK}
         colorBack="#00000000"
-        colorTint="#5EEAD4"
+        colorTint="#93C5FD"
         shiftRed={0.3}
         shiftBlue={0.3}
         repetition={2}

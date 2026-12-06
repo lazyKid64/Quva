@@ -207,9 +207,9 @@ function NewTask({ vault }: { vault: Address }) {
 
       <section className="grid min-w-0 gap-3.5 lg:grid-cols-2">
         <div className="flex flex-col gap-2 rounded-2xl bg-ink p-6 text-bg">
-          <span className="text-[13px] text-[#B8C9C4]">Most you can lose if the agent is hacked</span>
+          <span className="text-[13px] text-[#B8C4D4]">Most you can lose if the agent is hacked</span>
           <span className="text-[40px] font-bold">{maxLoss}</span>
-          <span className="text-[13px] leading-normal text-[#B8C9C4]">
+          <span className="text-[13px] leading-normal text-[#B8C4D4]">
             And only to the {sellers.length} seller{sellers.length === 1 ? "" : "s"} you picked.
             {f.threshold && ` Payments above $${f.threshold} still need your approval.`}
           </span>

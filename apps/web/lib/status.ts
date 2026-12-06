@@ -3,14 +3,14 @@ import type { LedgerRow, ApprovalRow } from "./indexer";
 export type Status = "Paid" | "Pending" | "In escrow" | "Returned" | "Waiting" | "Approved" | "Expired" | "Rejected" | "Blocked";
 
 export const STATUS_STYLE: Record<Status, { bg: string; fg: string; border: string }> = {
-  Paid: { bg: "#D1FAE5", fg: "#065F46", border: "#E2ECE9" },
-  Pending: { bg: "#E6F4F1", fg: "#115E59", border: "#E2ECE9" },
-  "In escrow": { bg: "#CCFBF1", fg: "#0F766E", border: "#99F6E4" },
-  Returned: { bg: "#DBEAFE", fg: "#1E40AF", border: "#E2ECE9" },
+  Paid: { bg: "#D1FAE5", fg: "#065F46", border: "#E2E8F0" },
+  Pending: { bg: "#E8EFFB", fg: "#1E40AF", border: "#E2E8F0" },
+  "In escrow": { bg: "#DBEAFE", fg: "#1D4ED8", border: "#BFDBFE" },
+  Returned: { bg: "#EDE9FE", fg: "#5B21B6", border: "#E2E8F0" },
   Waiting: { bg: "#FEF3C7", fg: "#92400E", border: "#FCD34D" },
-  Approved: { bg: "#D1FAE5", fg: "#065F46", border: "#E2ECE9" },
-  Expired: { bg: "#EEF2F1", fg: "#3D4D48", border: "#E2ECE9" },
-  Rejected: { bg: "#FEE2E2", fg: "#991B1B", border: "#E2ECE9" },
+  Approved: { bg: "#D1FAE5", fg: "#065F46", border: "#E2E8F0" },
+  Expired: { bg: "#EEF1F6", fg: "#3D4A5C", border: "#E2E8F0" },
+  Rejected: { bg: "#FEE2E2", fg: "#991B1B", border: "#E2E8F0" },
   Blocked: { bg: "#FEE2E2", fg: "#991B1B", border: "#FCA5A5" },
 };
 

@@ -279,7 +279,7 @@ function Withdraw({ free, busy, onWithdraw, onWithdrawAll }: { free: bigint | un
     <section className="flex flex-col gap-3 rounded-[14px] bg-ink p-5 text-teal-wash">
       <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-teal-light">Withdraw</span>
       <span className="text-[15px] font-semibold">Money only goes back to your own wallet.</span>
-      <span className="text-[13px] text-[#B8C9C4]">Available (not reserved for open payments): {free !== undefined ? fmt(free) : "…"}</span>
+      <span className="text-[13px] text-[#B8C4D4]">Available (not reserved for open payments): {free !== undefined ? fmt(free) : "…"}</span>
       <div className="flex gap-2">
         <input aria-label="Amount to withdraw" className={`${input} flex-1 text-ink`} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="$ amount" />
         <button type="button" disabled={busy} className="cursor-pointer rounded-[10px] bg-teal px-3.5 py-2 text-[13px] font-semibold text-white"

@@ -14,7 +14,7 @@ const LOOK = {
   pending: ["Waiting for you", "#FEF3C7", "#92400E", "#FCD34D"],
   approved: ["Approved by you", "#D1FAE5", "#065F46", "#6EE7B7"],
   rejected: ["Rejected", "#FEE2E2", "#991B1B", "#FCA5A5"],
-  expired: ["Expired", "#EEF2F1", "#3D4D48", "#E2ECE9"],
+  expired: ["Expired", "#EEF1F6", "#3D4A5C", "#E2E8F0"],
 } as const;
 
 export default function ApprovePage({ params }: { params: Promise<{ requestId: string }> }) {

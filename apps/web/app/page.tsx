@@ -56,7 +56,7 @@ export default function Landing() {
     <div className={`w-full overflow-x-clip bg-bg text-ink ${anton.variable} ${martian.variable}`}>
       <LandingMotion />
       <header className={`bg-ink text-[10.5px] leading-[1.75] text-teal-wash ${caps}`}>
-        <div className="flex flex-wrap items-center justify-between gap-6 border-b-[0.5px] border-[rgba(230,244,241,0.16)] px-5 pb-4 pt-[22px] sm:px-11">
+        <div className="flex flex-wrap items-center justify-between gap-6 border-b-[0.5px] border-[rgba(232,239,251,0.16)] px-5 pb-4 pt-[22px] sm:px-11">
           <a href="#top" className="flex items-center gap-3 text-teal-wash hover:text-teal-wash">
             <Logo size={30} light />
             <span className="flex flex-col">
@@ -79,10 +79,10 @@ export default function Landing() {
           <RibbonBackground className="z-0" />
           <div className="relative mx-auto box-border flex h-full max-w-[1240px] items-center px-5 sm:px-8">
             <div className="lm-hero-type mx-auto flex w-full flex-col items-center gap-6 text-center">
-              <span {...rev(0)} className={`self-center rounded-full bg-[#CCFBF1] px-3 py-1.5 text-[10.5px] text-teal-dark ${caps}`}>
+              <span {...rev(0)} className={`self-center rounded-full bg-[#DBEAFE] px-3 py-1.5 text-[10.5px] text-teal-dark ${caps}`}>
                 Spending limits for AI agents, enforced onchain
               </span>
-              <h1 className="lm-display m-0 flex w-full flex-col items-center text-ink" style={{ textShadow: "0 0 10px #F6FAF9, 0 0 24px #F6FAF9" }}>
+              <h1 className="lm-display m-0 flex w-full flex-col items-center text-ink" style={{ textShadow: "0 0 10px #F6F8FC, 0 0 24px #F6F8FC" }}>
                 <span className="lm-poster lm-poster-top">
                   <Words text="Give your AI agent a budget," />
                 </span>
@@ -92,7 +92,7 @@ export default function Landing() {
               </h1>
               <p
                 className="m-0 max-w-[56ch] font-mono text-[14px] italic leading-[1.75] text-ink-2 [text-wrap:pretty] sm:text-base"
-                style={{ textShadow: "0 0 10px #F6FAF9, 0 0 20px #F6FAF9" }}
+                style={{ textShadow: "0 0 10px #F6F8FC, 0 0 20px #F6F8FC" }}
               >
                 <Words
                   start={9}
@@ -249,7 +249,7 @@ export default function Landing() {
             </nav>
           ))}
         </div>
-        <div data-wordmark-clear className="relative z-[1] mx-5 mt-[30px] flex justify-end border-t-[0.5px] border-[rgba(230,244,241,0.16)] pt-3 sm:mx-11">
+        <div data-wordmark-clear className="relative z-[1] mx-5 mt-[30px] flex justify-end border-t-[0.5px] border-[rgba(232,239,251,0.16)] pt-3 sm:mx-11">
           <a href="#top" className="text-teal-wash opacity-85 hover:text-teal-wash">Back to top ↑</a>
         </div>
       </footer>

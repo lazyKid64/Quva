@@ -123,20 +123,20 @@ export default function SecurityPage() {
         <div className="flex flex-col gap-4 rounded-[14px] bg-ink px-5 py-[18px] text-teal-wash">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-teal-light">Every push runs</span>
-            <span className="text-[11px] text-[rgba(230,244,241,0.6)]">GitHub Actions · pushes and pull requests</span>
+            <span className="text-[11px] text-[rgba(232,239,251,0.6)]">GitHub Actions · pushes and pull requests</span>
           </div>
           {CI_JOBS.map((job) => (
             <div key={job.name} className="flex flex-col gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[rgba(230,244,241,0.6)]">{job.name}</span>
+              <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[rgba(232,239,251,0.6)]">{job.name}</span>
               {job.steps(r).map(([cmd, what]) => (
                 <div key={cmd} className="flex flex-col gap-0.5 border-l-2 border-teal pl-3">
                   <span className="text-[13px]"><span className="text-teal-light">$ </span>{cmd}</span>
-                  <span className="text-xs text-[rgba(230,244,241,0.6)]">{what}</span>
+                  <span className="text-xs text-[rgba(232,239,251,0.6)]">{what}</span>
                 </div>
               ))}
             </div>
           ))}
-          <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-[rgba(230,244,241,0.16)] pt-3 text-xs">
+          <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-[rgba(232,239,251,0.16)] pt-3 text-xs">
             <span>
               Last full run: <b className="text-teal-light">{r.tests}</b> passed, <b className="text-teal-light">{r.failed}</b> failed
             </span>
